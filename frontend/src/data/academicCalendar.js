@@ -1,0 +1,126 @@
+const academicCalendar = {
+  title: 'Academic Calendar for ODD Semester, Session 2026-27 (Tentative)',
+  programLabel: 'B.Tech 3rd Sem',
+  effectiveFrom: '16-07-2026',
+  reference: 'ABES/Acad.cal/RO/',
+  tentativeNote:
+    'The mentioned dates are tentative and are subject to revision based on notifications issued by the Competent Authority.',
+  attendanceRule:
+    'Minimum 75% attendance is required to appear in STs / MTs / PUEs / Makeup Exams / End Sem Exam / End Term Exam.',
+  events: [
+    {
+      id: 'commencement',
+      title: 'Induction / Commencement of Classes',
+      date: '16/07/2026',
+      category: 'Academic',
+    },
+    {
+      id: 'assessment-1',
+      title: 'Assessment 1 - B. Tech / Project Review-1',
+      date: 'First week of August',
+      category: 'Assessment',
+    },
+    {
+      id: 'assessment-2',
+      title: 'Assessment 2 - B. Tech / Project Review-2',
+      date: 'Third week of Aug',
+      category: 'Assessment',
+    },
+    {
+      id: 'assessment-3',
+      title: 'Assessment 3 - B. Tech / Project Review-3',
+      date: 'First week of Oct',
+      category: 'Assessment',
+    },
+    {
+      id: 'mt-1',
+      title: 'MT-1 / ST-1 Theory Exam',
+      date: '12/10/2026 to 16/10/2026',
+      category: 'Exam',
+    },
+    {
+      id: 'assessment-4',
+      title: 'Assessment 4 - B. Tech / Project Review-4',
+      date: 'Third week of Oct',
+      category: 'Assessment',
+    },
+    {
+      id: 'mt-1-eval',
+      title: 'Evaluation of MT-1 / ST-1 Answer Sheets / Submission',
+      date: '21/10/2026',
+      category: 'Evaluation',
+    },
+    {
+      id: 'practical-1',
+      title: 'Practical Assessment- I (In regular lab periods)',
+      date: '22-28/10/2026',
+      category: 'Practical',
+    },
+    { id: 'assessment-5', title: 'Assessment 5', date: 'Last week of Nov', category: 'Assessment' },
+    {
+      id: 'mt-2',
+      title: 'MT-2 / ST-2 Theory Exam',
+      date: '30/11/2026 to 04/12/2026',
+      category: 'Exam',
+    },
+    {
+      id: 'mt-2-eval',
+      title: 'Evaluation of MT-2 / ST-2 Answer Sheets / Submission',
+      date: '11/12/2026',
+      category: 'Evaluation',
+    },
+    {
+      id: 'practical-2',
+      title: 'Practical Assessment- II (In regular lab periods)',
+      date: '14-18/12/2026',
+      category: 'Practical',
+    },
+    {
+      id: 'makeup-pue',
+      title: 'Make-up / PUE Theory Exam',
+      date: '21-28/12/2026',
+      category: 'Exam',
+    },
+    {
+      id: 'makeup-eval',
+      title: 'Evaluation of Make-up / PUE Answer Sheets / Submission',
+      date: '04/01/2027',
+      category: 'Evaluation',
+    },
+    {
+      id: 'end-term-theory',
+      title: 'End Term / End Semester Theory Exam',
+      date: '04 Jan-25 Jan*',
+      category: 'Exam',
+    },
+    {
+      id: 'end-term-practical',
+      title: 'End Term / End Semester Practical / Project Viva Exam',
+      date: '04 Jan-25 Jan*',
+      category: 'Practical',
+    },
+    {
+      id: 'even-sem',
+      title: 'Registration and Commencement of Classes, EVEN semester, Session 2026-27',
+      date: 'January 2027 (Tentative)',
+      category: 'Academic',
+    },
+  ],
+  holidays: [
+    { name: 'Shravan Shivratri', date: '11-08-2026' },
+    { name: 'Independence Day', date: '15-08-2026' },
+    { name: 'Eid-e-Milad / Milad-un-Nabi', date: '26-08-2026' },
+    { name: 'Raksha Bandhan', date: '28-08-2026' },
+    { name: 'Janmashtami', date: '04-09-2026' },
+    { name: 'Gandhi Jayanti', date: '02-10-2026' },
+    { name: 'Maha Navmi', date: '19-10-2026' },
+    { name: 'Dussehra', date: '20-10-2026' },
+    { name: 'Diwali Holidays', date: '6-11-2026 to 13-11-2026' },
+    { name: 'Guru Nanak Jayanti', date: '24-11-2026' },
+    { name: 'Christmas Day', date: '25-12-2026' },
+    { name: 'New Year', date: '01-01-2027' },
+    { name: 'Republic Day', date: '26-01-2027' },
+  ],
+}
+
+export default academicCalendar

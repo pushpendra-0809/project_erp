@@ -1,8 +1,10 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import StudentDashboardPage from '../features/student/StudentDashboardPage'
-import StudentSectionPlaceholder from '../features/student/StudentSectionPlaceholder'
 import StudentAttendancePage from '../features/student/pages/StudentAttendancePage'
+import StudentCalendarPage from '../features/student/pages/StudentCalendarPage'
 import StudentClassesPage from '../features/student/pages/StudentClassesPage'
+import StudentProfilePage from '../features/student/pages/StudentProfilePage'
+import StudentResultsPage from '../features/student/pages/StudentResultsPage'
 import StudentDashboardLayout from '../layouts/StudentDashboardLayout'
 
 function NotFoundPage() {
@@ -34,24 +36,9 @@ export default function AppRoutes() {
           <Route index element={<StudentDashboardPage />} />
           <Route path="attendance" element={<StudentAttendancePage />} />
           <Route path="classes" element={<StudentClassesPage />} />
-          <Route
-            path="calendar"
-            element={
-              <StudentSectionPlaceholder
-                title="Calendar"
-                description="Academic calendar and upcoming events will be implemented here."
-              />
-            }
-          />
-          <Route
-            path="profile"
-            element={
-              <StudentSectionPlaceholder
-                title="Profile"
-                description="Student profile details and preferences will be implemented here."
-              />
-            }
-          />
+          <Route path="results" element={<StudentResultsPage />} />
+          <Route path="calendar" element={<StudentCalendarPage />} />
+          <Route path="profile" element={<StudentProfilePage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

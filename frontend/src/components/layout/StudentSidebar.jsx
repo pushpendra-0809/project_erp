@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
 import { NavLink } from 'react-router'
 import {
+  Award,
+  Bell,
   BookOpen,
   Calendar,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  GraduationCap,
   LayoutDashboard,
+  LogOut,
   User,
   X,
 } from 'lucide-react'
@@ -16,6 +18,7 @@ const NAV_ITEMS = [
   { label: 'Overview', to: '/student', icon: LayoutDashboard, end: true },
   { label: 'Attendance', to: '/student/attendance', icon: ClipboardCheck, end: false },
   { label: 'Classes', to: '/student/classes', icon: BookOpen, end: false },
+  { label: 'Result', to: '/student/results', icon: Award, end: false },
   { label: 'Calendar', to: '/student/calendar', icon: Calendar, end: false },
   { label: 'Profile', to: '/student/profile', icon: User, end: false },
 ]
@@ -69,9 +72,11 @@ export default function StudentSidebar({ mobileOpen, onMobileClose, collapsed, o
           }`}
         >
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-abes-maroon text-white shadow-xs">
-              <GraduationCap className="h-5 w-5" />
-            </div>
+            <img
+              src="/logo/abes-logo.png"
+              alt="ABES Engineering College Logo"
+              className="h-10 w-10 shrink-0 rounded-xl object-contain"
+            />
             <div className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
               <p className="truncate text-sm font-semibold tracking-tight text-abes-navy">
                 ABES ERP
@@ -125,16 +130,31 @@ export default function StudentSidebar({ mobileOpen, onMobileClose, collapsed, o
 
         <div className="border-t border-abes-border p-3">
           <div
-            className={`flex items-center gap-2.5 rounded-xl bg-abes-bg px-3 py-2.5 ${
-              collapsed ? 'lg:justify-center lg:px-2' : ''
+            className={`flex items-center gap-2 ${
+              collapsed ? 'lg:flex-col lg:items-center' : 'justify-between'
             }`}
           >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-abes-gold" />
-            {!collapsed && (
-              <span className="truncate text-xs font-medium text-abes-navy">
-                ABES Engineering College
-              </span>
-            )}
+            <button
+              type="button"
+              aria-label="Logout"
+              title={collapsed ? 'Logout' : undefined}
+              className={`flex flex-1 items-center gap-2.5 rounded-xl border border-abes-border bg-abes-bg px-3 py-2.5 text-xs font-semibold text-abes-maroon transition-colors hover:bg-abes-maroon hover:text-white ${
+                collapsed ? 'lg:flex-none lg:justify-center lg:px-2.5' : ''
+              }`}
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span className={collapsed ? 'lg:hidden' : ''}>Logout</span>
+            </button>
+
+            <button
+              type="button"
+              aria-label="Notifications"
+              title="Notifications"
+              className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-abes-border bg-abes-surface text-abes-muted transition-colors hover:bg-abes-bg hover:text-abes-navy"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-abes-maroon" />
+            </button>
           </div>
         </div>
       </aside>

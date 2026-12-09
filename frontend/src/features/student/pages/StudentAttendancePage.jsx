@@ -1,4 +1,4 @@
-import { AlertCircle, ClipboardCheck } from 'lucide-react'
+import { ClipboardCheck } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useStudentData } from '../../../hooks/useStudentData'
 
@@ -89,8 +89,7 @@ export default function StudentAttendancePage() {
                 <th className="px-4 py-3 text-right">Total</th>
                 <th className="px-4 py-3 text-right">Present</th>
                 <th className="px-4 py-3 text-right">Absent</th>
-                <th className="px-4 py-3 text-right">Percentage</th>
-                <th className="px-6 py-3">Status</th>
+                <th className="px-6 py-3 text-right">Percentage</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-abes-border">
@@ -101,23 +100,8 @@ export default function StudentAttendancePage() {
                   <td className="px-4 py-3 text-right text-abes-text">{subj.total}</td>
                   <td className="px-4 py-3 text-right text-abes-text">{subj.present}</td>
                   <td className="px-4 py-3 text-right text-abes-muted">{subj.absent}</td>
-                  <td className="px-4 py-3 text-right font-semibold text-abes-navy">
+                  <td className="px-6 py-3 text-right font-semibold text-abes-navy">
                     {subj.percentage}%
-                  </td>
-                  <td className="px-6 py-3">
-                    {subj.verified === false ? (
-                      <span
-                        title={subj.note}
-                        className="inline-flex items-center gap-1 rounded-full bg-abes-bg px-2.5 py-0.5 text-xs font-medium text-abes-navy border border-abes-gold/50"
-                      >
-                        <AlertCircle className="h-3.5 w-3.5 text-abes-gold" />
-                        Needs verification
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center rounded-full bg-abes-bg px-2.5 py-0.5 text-xs font-medium text-abes-muted">
-                        Source read
-                      </span>
-                    )}
                   </td>
                 </tr>
               ))}
@@ -130,8 +114,7 @@ export default function StudentAttendancePage() {
                 <td className="px-4 py-3 text-right">{calculatedSummary.totalLectures}</td>
                 <td className="px-4 py-3 text-right">{calculatedSummary.present}</td>
                 <td className="px-4 py-3 text-right">{calculatedSummary.absent}</td>
-                <td className="px-4 py-3 text-right">{headlinePercentage}%</td>
-                <td className="px-6 py-3" />
+                <td className="px-6 py-3 text-right">{headlinePercentage}%</td>
               </tr>
             </tfoot>
           </table>
