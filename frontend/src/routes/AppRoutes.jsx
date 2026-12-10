@@ -1,4 +1,6 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
+import LoginPage from '../features/auth/LoginPage'
+import ProtectedRoute from '../features/auth/ProtectedRoute'
 import StudentDashboardPage from '../features/student/StudentDashboardPage'
 import StudentAttendancePage from '../features/student/pages/StudentAttendancePage'
 import StudentCalendarPage from '../features/student/pages/StudentCalendarPage'
@@ -31,8 +33,16 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<Navigate to="/student" replace />} />
-        <Route path="/student" element={<StudentDashboardLayout />}>
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute allowedRoles={['STUDENT']}>
+              <StudentDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<StudentDashboardPage />} />
           <Route path="attendance" element={<StudentAttendancePage />} />
           <Route path="classes" element={<StudentClassesPage />} />

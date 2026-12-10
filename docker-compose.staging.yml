@@ -1,0 +1,25 @@
+services:
+  frontend:
+    # Behind Caddy TLS proxy on staging; do not expose port 80 directly.
+    ports: !override []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:-localhost}
+    volumes:
+      - ./staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    networks:
+      - erp_internal
+
+volumes:
+  caddy_data:
+  caddy_config:

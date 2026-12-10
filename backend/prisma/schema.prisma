@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  FACULTY
+  ADMIN
+}
+
+enum ClassType {
+  THEORY
+  LAB
+  ELECTIVE
+  WORKSHOP
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  studentProfile StudentProfile?
+  facultyProfile FacultyProfile?
+  auditLogs      AuditLog[]
+}
+
+model StudentProfile {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  rollNumber             String   @unique
+  fullName               String
+  section                String
+  labGroup               String
+  electiveCode           String
+  semester               String
+  session                String
+  timetableEffectiveFrom String
+  classroom              String
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendanceRecords AttendanceSummary[]
+  semesterResults   SemesterResult[]
+
+  @@index([section])
+}
+
+model FacultyProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  employeeCode String   @unique
+  fullName     String
+  department   String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignments FacultyAssignment[]
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  credits   Int      @default(4)
+  createdAt DateTime @default(now())
+
+  timetableSlots     TimetableSlot[]
+  attendanceRecords  AttendanceSummary[]
+  facultyAssignments FacultyAssignment[]
+}
+
+model FacultyAssignment {
+  id        String   @id @default(cuid())
+  facultyId String
+  subjectId String
+  section   String
+  createdAt DateTime @default(now())
+
+  faculty FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  subject Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([facultyId, subjectId, section])
+  @@index([section, subjectId])
+}
+
+model TimetableSlot {
+  id           String    @id @default(cuid())
+  section      String
+  dayOfWeek    String
+  periodNumber Int
+  timeRange    String
+  subjectId    String
+  facultyName  String
+  room         String
+  type         ClassType @default(THEORY)
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([section, dayOfWeek, periodNumber])
+  @@index([section, dayOfWeek])
+}
+
+model AttendanceSummary {
+  id        String   @id @default(cuid())
+  studentId String
+  subjectId String
+  total     Int
+  present   Int
+  absent    Int
+  verified  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId])
+}
+
+model SemesterResult {
+  id                 String   @id @default(cuid())
+  studentId          String
+  semester           String
+  academicYear       String
+  publishedOn        String
+  isCurrent          Boolean  @default(false)
+  sgpa               Float?
+  totalMarks         Int?
+  maxMarks           Int?
+  creditsEarned      Int?
+  totalCredits       Int?
+  assessmentLabel    String?
+  maxMarksPerSubject Int?
+  pendingAssessments String[] @default([])
+
+  student  StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjects SubjectResult[]
+
+  @@unique([studentId, semester])
+}
+
+model SubjectResult {
+  id               String  @id @default(cuid())
+  semesterResultId String
+  code             String
+  name             String
+  total            Int?
+  max              Int
+  grade            String?
+  obtained         Int?
+
+  semesterResult SemesterResult @relation(fields: [semesterResultId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  resource    String
+  resourceId  String?
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
+model AcademicEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  category    String   @default("ACADEMIC")
+  eventDate   DateTime
+  endDate     DateTime?
+  location    String?
+  createdAt   DateTime @default(now())
+
+  @@index([eventDate])
+}
+
+enum OutboxStatus {
+  PENDING
+  DISPATCHED
+  PROCESSED
+  FAILED
+}
+
+model OutboxEvent {
+  id          String       @id @default(cuid())
+  eventType   String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  lastError   String?
+  createdAt   DateTime     @default(now())
+  processedAt DateTime?
+
+  @@index([status, createdAt])
+}

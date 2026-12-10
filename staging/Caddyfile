@@ -1,0 +1,9 @@
+{$STAGING_DOMAIN:localhost} {
+	encode gzip
+
+	reverse_proxy http://frontend:80 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+		header_up Host {host}
+	}
+}

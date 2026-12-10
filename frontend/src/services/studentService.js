@@ -23,7 +23,25 @@ export async function getStudentDashboardData() {
     }
   }
 
-  // Placeholder hook point for future backend API integration via apiClient.
-  void apiClient
+  try {
+    const response = await apiClient.get('/student/dashboard')
+    if (response?.data) {
+      return response.data
+    }
+  } catch {
+    // When backend is offline or session is unauthenticated during UI dev,
+    // fall back cleanly to synthetic sample data.
+  }
+
   return sampleStudentData
+}
+
+export async function getStudentProfile() {
+  const response = await apiClient.get('/student/profile')
+  return response.data
+}
+
+export async function getStudentCalendar() {
+  const response = await apiClient.get('/student/calendar')
+  return response.data?.events ?? []
 }

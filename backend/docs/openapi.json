@@ -1,0 +1,69 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "College ERP Backend API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://host.docker.internal:5000"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health Check",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "summary": "Current authenticated user",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/student/dashboard": {
+      "get": {
+        "summary": "Student Dashboard",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/student/profile": {
+      "get": {
+        "summary": "Student Profile",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/student/calendar": {
+      "get": {
+        "summary": "Academic Calendar",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/faculty/me": {
+      "get": {
+        "summary": "Faculty Profile and Assignments",
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/faculty/students": {
+      "get": {
+        "summary": "Assigned Students",
+        "parameters": [
+          { "name": "section", "in": "query", "required": true, "schema": { "type": "string", "example": "CSE-XX" } },
+          { "name": "subjectCode", "in": "query", "required": true, "schema": { "type": "string", "example": "25CS301" } }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/admin/audit-logs": {
+      "get": {
+        "summary": "Admin Audit Logs",
+        "parameters": [
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "example": 10 } }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    }
+  }
+}
