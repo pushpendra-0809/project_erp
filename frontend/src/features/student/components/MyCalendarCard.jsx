@@ -27,7 +27,7 @@ export default function MyCalendarCard({ calendar }) {
           {highlightEvents.map((event) => (
             <li
               key={event.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-abes-border bg-abes-bg/50 px-3.5 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-xl bg-abes-bg/70 px-3.5 py-2.5"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-abes-text">{event.title}</p>

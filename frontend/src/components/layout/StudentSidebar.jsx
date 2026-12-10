@@ -10,9 +10,12 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   LogOut,
+  Moon,
+  Sun,
   User,
   X,
 } from 'lucide-react'
+import { useTheme } from '../../hooks/useTheme'
 
 const NAV_ITEMS = [
   { label: 'Overview', to: '/student', icon: LayoutDashboard, end: true },
@@ -24,6 +27,8 @@ const NAV_ITEMS = [
 ]
 
 export default function StudentSidebar({ mobileOpen, onMobileClose, collapsed, onToggleCollapse }) {
+  const { theme, toggleTheme } = useTheme()
+
   useEffect(() => {
     if (!mobileOpen) return undefined
     const handleKeyDown = (event) => {
@@ -130,20 +135,29 @@ export default function StudentSidebar({ mobileOpen, onMobileClose, collapsed, o
 
         <div className="border-t border-abes-border p-3">
           <div
-            className={`flex items-center gap-2 ${
-              collapsed ? 'lg:flex-col lg:items-center' : 'justify-between'
-            }`}
+            className={`flex items-center justify-center gap-2.5 ${collapsed ? 'lg:flex-col' : ''}`}
           >
             <button
               type="button"
               aria-label="Logout"
-              title={collapsed ? 'Logout' : undefined}
-              className={`flex flex-1 items-center gap-2.5 rounded-xl border border-abes-border bg-abes-bg px-3 py-2.5 text-xs font-semibold text-abes-maroon transition-colors hover:bg-abes-maroon hover:text-white ${
-                collapsed ? 'lg:flex-none lg:justify-center lg:px-2.5' : ''
-              }`}
+              title="Logout"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-abes-border bg-abes-bg text-abes-maroon transition-colors hover:bg-abes-maroon hover:text-white"
             >
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span className={collapsed ? 'lg:hidden' : ''}>Logout</span>
+              <LogOut className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-abes-border bg-abes-surface text-abes-muted transition-colors hover:bg-abes-bg hover:text-abes-navy"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-abes-gold" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
             </button>
 
             <button

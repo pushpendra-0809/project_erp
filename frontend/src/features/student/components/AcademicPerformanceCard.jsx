@@ -33,7 +33,7 @@ export default function AcademicPerformanceCard({ results }) {
         {currentSemester.subjects?.map((subj) => (
           <div
             key={subj.code}
-            className="flex items-center justify-between gap-3 rounded-xl border border-abes-border bg-abes-bg/50 px-3.5 py-2.5"
+            className="flex items-center justify-between gap-3 rounded-xl bg-abes-bg/70 px-3.5 py-2.5"
           >
             <div className="min-w-0">
               <p className="text-xs font-semibold text-abes-maroon">{subj.code}</p>

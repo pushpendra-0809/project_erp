@@ -1,22 +1,22 @@
 export const TYPE_STYLES = {
   Lab: {
-    border: 'border-l-4 border-l-abes-maroon',
+    border: 'border-l-2 border-l-abes-maroon',
     badge: 'bg-abes-maroon/10 text-abes-maroon',
   },
   Workshop: {
-    border: 'border-l-4 border-l-abes-maroon',
+    border: 'border-l-2 border-l-abes-maroon',
     badge: 'bg-abes-maroon/10 text-abes-maroon',
   },
   Elective: {
-    border: 'border-l-4 border-l-abes-gold',
+    border: 'border-l-2 border-l-abes-gold',
     badge: 'bg-abes-gold/20 text-abes-navy',
   },
   Skill: {
-    border: 'border-l-4 border-l-abes-navy',
+    border: 'border-l-2 border-l-abes-navy',
     badge: 'bg-abes-navy/10 text-abes-navy',
   },
   Theory: {
-    border: 'border-l-4 border-l-abes-navy',
+    border: 'border-l-2 border-l-abes-navy',
     badge: 'bg-abes-bg text-abes-navy',
   },
 }

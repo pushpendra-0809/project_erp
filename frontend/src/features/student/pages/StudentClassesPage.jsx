@@ -27,8 +27,8 @@ function PeriodCard({ slot, isToday }) {
 
   return (
     <div
-      className={`flex flex-col justify-between rounded-xl border bg-abes-surface p-4 shadow-2xs transition-all hover:shadow-xs ${style.border} ${
-        live ? 'border-abes-maroon ring-1 ring-abes-maroon/20' : 'border-abes-border'
+      className={`flex flex-col justify-between rounded-xl bg-abes-bg/70 p-4 transition-shadow hover:shadow-xs ${style.border} ${
+        live ? 'ring-1 ring-abes-maroon/25' : ''
       } ${spanClass}`}
     >
       <div>

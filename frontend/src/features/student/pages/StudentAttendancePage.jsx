@@ -67,7 +67,7 @@ export default function StudentAttendancePage() {
               <Bar
                 dataKey="percentage"
                 name="Attendance %"
-                fill="#172d4a"
+                fill="var(--abes-maroon)"
                 radius={[6, 6, 0, 0]}
                 barSize={28}
               />

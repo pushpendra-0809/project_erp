@@ -48,8 +48,8 @@ export default function ClassesForDayCard({ timetable, meta }) {
               return (
                 <li
                   key={`${slot.startPeriod}-${slot.code}`}
-                  className={`rounded-xl border bg-abes-bg/40 px-3.5 py-2.5 transition-shadow hover:shadow-2xs ${style.border} ${
-                    live ? 'border-abes-maroon ring-1 ring-abes-maroon/20' : 'border-abes-border'
+                  className={`rounded-xl bg-abes-bg/70 px-3.5 py-2.5 transition-shadow hover:shadow-2xs ${style.border} ${
+                    live ? 'ring-1 ring-abes-maroon/25' : ''
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

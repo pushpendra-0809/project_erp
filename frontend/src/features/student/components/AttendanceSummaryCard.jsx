@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { ArrowRight, ClipboardCheck } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
-const PIE_COLORS = ['#702438', '#e5e7eb']
+const PIE_COLORS = ['var(--abes-maroon)', 'var(--abes-border)']
 
 export default function AttendanceSummaryCard({ attendance }) {
   if (!attendance) return null
