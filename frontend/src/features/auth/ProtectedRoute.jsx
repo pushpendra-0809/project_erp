@@ -1,11 +1,17 @@
 import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from './useAuth'
 
+const ROLE_HOME_ROUTES = {
+  FACULTY: '/faculty',
+  STUDENT: '/student',
+}
+
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
 
-  if (import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
+  // Allow offline UI development and portal switching in local dev when no backend session exists.
+  if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
     return children
   }
 
@@ -22,6 +28,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
+    const ownPortalPath = ROLE_HOME_ROUTES[user.role]
     return (
       <div className="flex min-h-screen items-center justify-center bg-abes-bg p-6 text-abes-text">
         <div className="w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface p-8 text-center shadow-xs">
@@ -32,12 +39,22 @@ export default function ProtectedRoute({ allowedRoles, children }) {
           <p className="mt-2 text-sm text-abes-muted">
             Your account role ({user.role}) does not have permission to view this section.
           </p>
-          <Link
-            to="/login"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-abes-maroon px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
-          >
-            Switch Account
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {ownPortalPath && (
+              <Link
+                to={ownPortalPath}
+                className="inline-flex items-center justify-center rounded-xl border border-abes-border bg-abes-bg px-4 py-2.5 text-sm font-medium text-abes-navy transition-colors hover:bg-abes-border/40"
+              >
+                Back to My Portal
+              </Link>
+            )}
+            <Link
+              to="/login"
+              className="inline-flex items-center justify-center rounded-xl bg-abes-maroon px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            >
+              Switch Account
+            </Link>
+          </div>
         </div>
       </div>
     )

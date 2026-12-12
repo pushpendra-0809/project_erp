@@ -24,6 +24,6 @@ dist-ssr
 *.sw?
 
 # Local-only personal academic data
-src/data/local/
-*.local.json
-*.local.js
+# src/data/local/
+# *.local.json
+# *.local.js

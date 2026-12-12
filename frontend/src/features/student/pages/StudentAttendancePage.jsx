@@ -63,7 +63,16 @@ export default function StudentAttendancePage() {
                 interval={0}
               />
               <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748b' }} />
-              <Tooltip />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: 'var(--abes-surface)',
+                  borderColor: 'var(--abes-border)',
+                  borderRadius: '0.75rem',
+                  fontSize: '12px',
+                }}
+                itemStyle={{ color: 'var(--abes-text)', fontWeight: 600 }}
+                labelStyle={{ color: 'var(--abes-navy)' }}
+              />
               <Bar
                 dataKey="percentage"
                 name="Attendance %"

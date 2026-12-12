@@ -49,7 +49,17 @@ export default function AttendanceSummaryCard({ attendance }) {
                     <Cell key={entry.name} fill={PIE_COLORS[index]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value) => `${value}%`} />
+                <Tooltip
+                  formatter={(value) => `${value}%`}
+                  contentStyle={{
+                    backgroundColor: 'var(--abes-surface)',
+                    borderColor: 'var(--abes-border)',
+                    borderRadius: '0.75rem',
+                    fontSize: '12px',
+                  }}
+                  itemStyle={{ color: 'var(--abes-text)', fontWeight: 600 }}
+                  labelStyle={{ color: 'var(--abes-navy)' }}
+                />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

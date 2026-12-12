@@ -2,6 +2,28 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from './useAuth'
 
+const ROLE_HOME_ROUTES = {
+  FACULTY: '/faculty',
+  STUDENT: '/student',
+}
+
+function getAuthorizedRedirect(role, fromPath) {
+  const defaultRoute = ROLE_HOME_ROUTES[role] || null
+  if (!defaultRoute) {
+    return null
+  }
+  if (!fromPath || typeof fromPath !== 'string') {
+    return defaultRoute
+  }
+  if (role === 'FACULTY' && fromPath.startsWith('/faculty')) {
+    return fromPath
+  }
+  if (role === 'STUDENT' && fromPath.startsWith('/student')) {
+    return fromPath
+  }
+  return defaultRoute
+}
+
 export default function LoginPage() {
   const { user, loading, login } = useAuth()
   const navigate = useNavigate()
@@ -11,9 +33,10 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  if (!loading && user) {
-    const target = location.state?.from?.pathname || '/student'
-    return <Navigate to={target} replace />
+  const existingUserTarget =
+    !loading && user ? getAuthorizedRedirect(user.role, location.state?.from?.pathname) : null
+  if (existingUserTarget) {
+    return <Navigate to={existingUserTarget} replace />
   }
 
   const handleSubmit = async (event) => {
@@ -21,9 +44,15 @@ export default function LoginPage() {
     setError('')
     setSubmitting(true)
     try {
-      await login(email, password)
-      const target = location.state?.from?.pathname || '/student'
-      navigate(target, { replace: true })
+      const loggedInUser = await login(email, password)
+      const target = getAuthorizedRedirect(loggedInUser?.role, location.state?.from?.pathname)
+      if (target) {
+        navigate(target, { replace: true })
+      } else {
+        setError(
+          `Account role (${loggedInUser?.role || 'UNKNOWN'}) is not supported in this portal.`
+        )
+      }
     } catch (err) {
       const apiMsg = err?.response?.data?.message
       setError(

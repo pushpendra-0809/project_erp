@@ -1,6 +1,6 @@
 import { Menu } from 'lucide-react'
 
-export default function DashboardHeader({ onOpenMobileMenu }) {
+export default function DashboardHeader({ onOpenMobileMenu, sidebarId = 'student-sidebar' }) {
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-abes-border bg-abes-surface px-4 lg:hidden">
       <div className="flex items-center gap-3">
@@ -8,7 +8,7 @@ export default function DashboardHeader({ onOpenMobileMenu }) {
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          aria-controls="student-sidebar"
+          aria-controls={sidebarId}
           className="inline-flex items-center justify-center rounded-xl border border-abes-border bg-abes-surface p-2 text-abes-text hover:bg-abes-bg"
         >
           <Menu className="h-5 w-5" />

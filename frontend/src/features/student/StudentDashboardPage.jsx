@@ -19,20 +19,15 @@ export default function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-abes-border bg-abes-surface p-6 shadow-xs">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-abes-bg px-3 py-1 text-xs font-medium text-abes-navy">
-              <span className="h-2 w-2 rounded-full bg-abes-gold" />
-              {data.meta.semesterBadge ||
-                `${data.meta.semester} • ${data.meta.section} (Group ${data.meta.labGroup})`}
-            </span>
-            <h2 className="mt-3 text-xl font-semibold text-abes-navy sm:text-2xl">
-              Welcome back, {data.profile?.name || 'Student'}
-            </h2>
-            <p className="mt-1 text-sm text-abes-muted">
-              Academic overview for {data.meta.session}.
-            </p>
-          </div>
+        <div>
+          <h2 className="text-xl font-semibold text-abes-navy sm:text-2xl">
+            Welcome back, {data.profile?.name || 'Student'}
+          </h2>
+          <p className="mt-1 text-sm text-abes-muted">
+            Academic overview for {data.meta.session} •{' '}
+            {data.meta.semesterBadge ||
+              `${data.meta.semester} • ${data.meta.section} (Group ${data.meta.labGroup})`}
+          </p>
         </div>
       </section>
 
