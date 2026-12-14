@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../features/auth/useAuth'
 import {
   correctAdminAttendance,
   createAcademicCalendarEvent,
@@ -74,6 +75,9 @@ function withDataRefresh(fn) {
 }
 
 export function useAdminData() {
+  const { user } = useAuth()
+  const isOfflineMockMode =
+    !user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true'
   const [data, setData] = useState(null)
   const [departments, setDepartments] = useState([])
   const [branches, setBranches] = useState([])
@@ -96,71 +100,75 @@ export function useAdminData() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const fetchAll = useCallback(async (roleOverride) => {
-    const resolvedRole =
-      roleOverride || (import.meta.env.DEV ? await getDevAdminPreviewRole() : null)
-    const isSuper = resolvedRole === 'SUPER_ADMIN'
-    const [
-      dashboard,
-      deptList,
-      branchList,
-      sessionList,
-      classList,
-      groupList,
-      subjectList,
-      facultyList,
-      studentList,
-      enrollmentList,
-      allocationList,
-      ttSlotList,
-      ttVersionList,
-      attendanceList,
-      correctionList,
-      calendarList,
-      userList,
-      auditList,
-    ] = await Promise.all([
-      getAdminDashboardData(resolvedRole),
-      getDepartments(),
-      getBranches(),
-      getAcademicSessions(),
-      getClasses(),
-      getGroups(),
-      getSubjects(),
-      getFacultyList(),
-      getStudents(),
-      getStudentEnrollments(),
-      getFacultyAllocations(),
-      getTimetableSlots(),
-      getTimetableVersions(),
-      getAdminAttendance(),
-      getAttendanceCorrections(),
-      getAcademicCalendarEvents(),
-      isSuper ? getAdminUsers() : Promise.resolve([]),
-      isSuper ? getAdminAuditLogs() : Promise.resolve([]),
-    ])
-    return {
-      resolvedRole,
-      dashboard,
-      deptList,
-      branchList,
-      sessionList,
-      classList,
-      groupList,
-      subjectList,
-      facultyList,
-      studentList,
-      enrollmentList,
-      allocationList,
-      ttSlotList,
-      ttVersionList,
-      attendanceList,
-      correctionList,
-      calendarList,
-      userList,
-      auditList,
-    }
-  }, [])
+  const fetchAll = useCallback(
+    async (roleOverride) => {
+      const resolvedRole = isOfflineMockMode
+        ? roleOverride || (await getDevAdminPreviewRole())
+        : 'SUPER_ADMIN'
+      const isSuper = resolvedRole === 'SUPER_ADMIN'
+      const [
+        dashboard,
+        deptList,
+        branchList,
+        sessionList,
+        classList,
+        groupList,
+        subjectList,
+        facultyList,
+        studentList,
+        enrollmentList,
+        allocationList,
+        ttSlotList,
+        ttVersionList,
+        attendanceList,
+        correctionList,
+        calendarList,
+        userList,
+        auditList,
+      ] = await Promise.all([
+        getAdminDashboardData(resolvedRole),
+        getDepartments(),
+        getBranches(),
+        getAcademicSessions(),
+        getClasses(),
+        getGroups(),
+        getSubjects(),
+        getFacultyList(),
+        getStudents(),
+        getStudentEnrollments(),
+        getFacultyAllocations(),
+        getTimetableSlots(),
+        getTimetableVersions(),
+        getAdminAttendance(),
+        getAttendanceCorrections(),
+        getAcademicCalendarEvents(),
+        isSuper ? getAdminUsers() : Promise.resolve([]),
+        isSuper ? getAdminAuditLogs() : Promise.resolve([]),
+      ])
+      return {
+        resolvedRole,
+        dashboard,
+        deptList,
+        branchList,
+        sessionList,
+        classList,
+        groupList,
+        subjectList,
+        facultyList,
+        studentList,
+        enrollmentList,
+        allocationList,
+        ttSlotList,
+        ttVersionList,
+        attendanceList,
+        correctionList,
+        calendarList,
+        userList,
+        auditList,
+      }
+    },
+    [isOfflineMockMode]
+  )
 
   const applyFetched = useCallback(
     ({
@@ -254,12 +262,15 @@ export function useAdminData() {
     }
   }, [refresh])
 
-  const switchPreviewRole = useCallback(async (nextRole) => {
-    if (!import.meta.env.DEV) return
-    const saved = await setDevAdminPreviewRole(nextRole)
-    setPreviewRoleState(saved)
-    window.dispatchEvent(new CustomEvent(ROLE_EVENT, { detail: { role: saved } }))
-  }, [])
+  const switchPreviewRole = useCallback(
+    async (nextRole) => {
+      if (!isOfflineMockMode) return
+      const saved = await setDevAdminPreviewRole(nextRole)
+      setPreviewRoleState(saved)
+      window.dispatchEvent(new CustomEvent(ROLE_EVENT, { detail: { role: saved } }))
+    },
+    [isOfflineMockMode]
+  )
 
   const actions = useMemo(
     () => ({

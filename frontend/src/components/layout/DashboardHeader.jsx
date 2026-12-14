@@ -1,8 +1,11 @@
 import { Menu } from 'lucide-react'
+import { useAuth } from '../../features/auth/useAuth'
 import PortalSwitcher from './PortalSwitcher'
 
 export default function DashboardHeader({ onOpenMobileMenu, sidebarId = 'student-sidebar' }) {
-  const showDevSwitcher = import.meta.env.DEV
+  const { user } = useAuth()
+  const showDevSwitcher =
+    import.meta.env.DEV && !user && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true'
 
   return (
     <header

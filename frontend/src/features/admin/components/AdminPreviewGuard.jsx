@@ -1,12 +1,14 @@
 import { Link } from 'react-router'
 import { ShieldAlert } from 'lucide-react'
 import { useAdminData } from '../../../hooks/useAdminData'
+import { useAuth } from '../../auth/useAuth'
 
 /**
  * DEV-only route scope guard for Admin Portal preview roles.
  * Does not modify or bypass production authentication (`ProtectedRoute`).
  */
 export default function AdminPreviewGuard({ superAdminOnly = false, children }) {
+  const { user } = useAuth()
   const { previewRole, loading } = useAdminData()
 
   if (loading) {
@@ -17,7 +19,13 @@ export default function AdminPreviewGuard({ superAdminOnly = false, children }) 
     )
   }
 
-  if (import.meta.env.DEV && superAdminOnly && previewRole === 'DEPARTMENT_ADMIN') {
+  if (
+    !user &&
+    import.meta.env.DEV &&
+    import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true' &&
+    superAdminOnly &&
+    previewRole === 'DEPARTMENT_ADMIN'
+  ) {
     return (
       <section className="mx-auto max-w-lg rounded-2xl border border-abes-border bg-abes-surface p-8 text-center shadow-xs">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-abes-bg text-abes-maroon">

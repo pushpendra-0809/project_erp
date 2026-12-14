@@ -2,7 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from './useAuth'
 
 const ROLE_HOME_ROUTES = {
-  ADMIN: '/management',
+  ADMIN: '/admin',
   FACULTY: '/faculty',
   STUDENT: '/student',
 }
@@ -11,17 +11,17 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
 
-  // Allow offline UI development and portal switching in local dev when no backend session exists.
-  if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
-    return children
-  }
-
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-abes-bg text-sm text-abes-muted">
         Verifying session...
       </div>
     )
+  }
+
+  // Allow offline UI development and portal switching in local dev when explicitly enabled and unauthenticated.
+  if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
+    return children
   }
 
   if (!user) {

@@ -1,6 +1,9 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import AdminDashboardPage from '../features/admin/AdminDashboardPage'
 import AdminPreviewGuard from '../features/admin/components/AdminPreviewGuard'
+import LoginPage from '../features/auth/LoginPage'
+import ProtectedRoute from '../features/auth/ProtectedRoute'
+import { useAuth } from '../features/auth/useAuth'
 import AdminAttendancePage from '../features/admin/pages/AdminAttendancePage'
 import AdminAuditLogsPage from '../features/admin/pages/AdminAuditLogsPage'
 import AdminCalendarPage from '../features/admin/pages/AdminCalendarPage'
@@ -51,14 +54,45 @@ function NotFoundPage() {
   )
 }
 
+const ROLE_HOME_ROUTES = {
+  ADMIN: '/admin',
+  FACULTY: '/faculty',
+  STUDENT: '/student',
+}
+
+function HomeRedirect() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-abes-bg text-sm text-abes-muted">
+        Verifying session...
+      </div>
+    )
+  }
+  if (user) {
+    return <Navigate to={ROLE_HOME_ROUTES[user.role] || '/login'} replace />
+  }
+  if (import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
+    return <Navigate to="/student" replace />
+  }
+  return <Navigate to="/login" replace />
+}
+
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/student" replace />} />
-        <Route path="/login" element={<Navigate to="/student" replace />} />
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/login" element={<LoginPage />} />
 
-        <Route path="/student" element={<StudentDashboardLayout />}>
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute allowedRoles={['STUDENT']}>
+              <StudentDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<StudentDashboardPage />} />
           <Route path="attendance" element={<StudentAttendancePage />} />
           <Route path="classes" element={<StudentClassesPage />} />
@@ -68,7 +102,14 @@ export default function AppRoutes() {
           <Route path="profile" element={<StudentProfilePage />} />
         </Route>
 
-        <Route path="/faculty" element={<FacultyDashboardLayout />}>
+        <Route
+          path="/faculty"
+          element={
+            <ProtectedRoute allowedRoles={['FACULTY']}>
+              <FacultyDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<FacultyDashboardPage />} />
           <Route path="classes" element={<FacultyClassesPage />} />
           <Route path="attendance" element={<FacultyAttendancePage />} />
@@ -78,7 +119,14 @@ export default function AppRoutes() {
           <Route path="profile" element={<FacultyProfilePage />} />
         </Route>
 
-        <Route path="/admin" element={<AdminDashboardLayout />}>
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<AdminDashboardPage />} />
           <Route path="students" element={<StudentManagementPage />} />
           <Route path="faculty" element={<FacultyManagementPage />} />

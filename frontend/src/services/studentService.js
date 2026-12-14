@@ -19,79 +19,68 @@ export async function getStudentDashboardData() {
         return localModule.default
       }
     } catch {
-      // Missing local dataset falls back cleanly to synthetic sample data.
+      // Missing local dataset falls back cleanly to synthetic sample data in offline DEV mode.
     }
+    return sampleStudentData
   }
 
-  try {
-    const [dashRes, profileRes, calendarRes] = await Promise.all([
-      apiClient.get('/student/dashboard'),
-      apiClient.get('/student/profile').catch(() => null),
-      apiClient.get('/student/calendar').catch(() => null),
-    ])
+  const [dashRes, profileRes, calendarRes] = await Promise.all([
+    apiClient.get('/student/dashboard'),
+    apiClient.get('/student/profile').catch(() => null),
+    apiClient.get('/student/calendar').catch(() => null),
+  ])
 
-    if (dashRes?.data) {
-      const dash = dashRes.data
-      const liveProfile = profileRes?.data
-      const liveEvents = calendarRes?.data?.events
+  const dash = dashRes.data
+  const liveProfile = profileRes?.data
+  const liveEvents = calendarRes?.data?.events
 
-      const mappedProfile = liveProfile
-        ? {
-            name: liveProfile.fullName,
-            initials: (liveProfile.fullName || 'S')
-              .split(' ')
-              .map((p) => p[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase(),
-            admissionStatus: 'Active',
-            course: 'B.Tech',
-            branch: 'Computer Science & Engineering',
-            currentSem: liveProfile.semester,
-            admissionNo: liveProfile.rollNumber,
-            studentRegNo: liveProfile.rollNumber,
-            email: liveProfile.email,
-            officialEmail: liveProfile.email,
-            section: liveProfile.section,
-            labGroup: liveProfile.labGroup,
-            electiveCode: liveProfile.electiveCode,
-            classroom: liveProfile.classroom,
-            session: liveProfile.session,
-            timetableEffectiveFrom: liveProfile.timetableEffectiveFrom,
-          }
-        : dash.profile || sampleStudentData.profile
-
-      const mappedCalendar = liveEvents
-        ? {
-            ...sampleStudentData.calendar,
-            programLabel: dash.meta?.semester || 'B.Tech',
-            title: dash.meta?.session || 'Academic Calendar',
-            effectiveFrom: dash.meta?.timetableEffectiveFrom || '2026-08-01',
-            events: liveEvents.map((ev) => ({
-              id: ev.id,
-              title: ev.title,
-              category: ev.category || 'Academic',
-              dateLabel: ev.eventDate
-                ? new Date(ev.eventDate).toLocaleDateString('en-IN')
-                : '',
-              description: ev.description,
-              location: ev.location,
-            })),
-          }
-        : dash.calendar || sampleStudentData.calendar
-
-      return {
-        ...dash,
-        profile: mappedProfile,
-        calendar: mappedCalendar,
+  const mappedProfile = liveProfile
+    ? {
+        name: liveProfile.fullName,
+        initials: (liveProfile.fullName || 'S')
+          .split(' ')
+          .map((p) => p[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase(),
+        admissionStatus: 'Active',
+        course: 'B.Tech',
+        branch: 'Computer Science & Engineering',
+        currentSem: liveProfile.semester,
+        admissionNo: liveProfile.rollNumber,
+        studentRegNo: liveProfile.rollNumber,
+        email: liveProfile.email,
+        officialEmail: liveProfile.email,
+        section: liveProfile.section,
+        labGroup: liveProfile.labGroup,
+        electiveCode: liveProfile.electiveCode,
+        classroom: liveProfile.classroom,
+        session: liveProfile.session,
+        timetableEffectiveFrom: liveProfile.timetableEffectiveFrom,
       }
-    }
-  } catch {
-    // When backend is offline or session is unauthenticated during UI dev,
-    // fall back cleanly to synthetic sample data.
-  }
+    : dash.profile
 
-  return sampleStudentData
+  const mappedCalendar = liveEvents
+    ? {
+        programLabel: dash.meta?.semester || 'B.Tech',
+        title: dash.meta?.session || 'Academic Calendar',
+        effectiveFrom: dash.meta?.timetableEffectiveFrom || '2026-08-01',
+        events: liveEvents.map((ev) => ({
+          id: ev.id,
+          title: ev.title,
+          category: ev.category || 'Academic',
+          dateLabel: ev.eventDate ? new Date(ev.eventDate).toLocaleDateString('en-IN') : '',
+          description: ev.description,
+          location: ev.location,
+        })),
+      }
+    : dash.calendar
+
+  return {
+    ...dash,
+    profile: mappedProfile,
+    calendar: mappedCalendar,
+  }
 }
 
 export async function getStudentProfile() {
