@@ -1,46 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-<<<<<<< HEAD
-import { getAuthorizedRedirect } from './authRoutes'
-import { useAuth } from './useAuth'
-
-=======
 import { Eye, EyeOff } from 'lucide-react'
 import { setDevAdminPreviewRole } from '../../services/adminService'
+import { getAuthorizedRedirect } from './authRoutes'
 import { useAuth } from './useAuth'
-
-const ROLE_HOME_ROUTES = {
-  ADMIN: '/admin',
-  SUPER_ADMIN: '/admin',
-  DEPARTMENT_ADMIN: '/admin',
-  FACULTY: '/faculty',
-  STUDENT: '/student',
-}
-
-function getAuthorizedRedirect(role, fromPath) {
-  const defaultRoute = ROLE_HOME_ROUTES[role] || null
-  if (!defaultRoute) {
-    return null
-  }
-  if (!fromPath || typeof fromPath !== 'string') {
-    return defaultRoute
-  }
-  if (
-    (role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'DEPARTMENT_ADMIN') &&
-    fromPath.startsWith('/admin')
-  ) {
-    return fromPath
-  }
-  if (role === 'FACULTY' && fromPath.startsWith('/faculty')) {
-    return fromPath
-  }
-  if (role === 'STUDENT' && fromPath.startsWith('/student')) {
-    return fromPath
-  }
-  return defaultRoute
-}
-
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export default function LoginPage() {
   const { user, loading, login } = useAuth()
   const navigate = useNavigate()

@@ -1,18 +1,6 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ROLE_HOME_ROUTES } from './authRoutes'
 import { useAuth } from './useAuth'
-
-<<<<<<< HEAD
-=======
-const ROLE_HOME_ROUTES = {
-  ADMIN: '/admin',
-  SUPER_ADMIN: '/admin',
-  DEPARTMENT_ADMIN: '/admin',
-  FACULTY: '/faculty',
-  STUDENT: '/student',
-}
-
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading, logout } = useAuth()
   const location = useLocation()

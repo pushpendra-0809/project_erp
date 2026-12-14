@@ -3,20 +3,14 @@ import { ShieldAlert } from 'lucide-react'
 import { useAdminData } from '../../../hooks/useAdminData'
 import { useAuth } from '../../auth/useAuth'
 
+const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'DEPARTMENT_ADMIN'])
+
 /**
-<<<<<<< HEAD
- * DEV-only route scope guard for Admin Portal preview roles.
+ * Route scope guard for Admin Portal (DEV preview role or authenticated admin role).
  * Never replaces or bypasses production authentication (`ProtectedRoute`).
  */
 export default function AdminPreviewGuard({ superAdminOnly = false, children }) {
   const { user, loading: authLoading } = useAuth()
-=======
- * Route scope guard for Admin Portal (DEV preview role or authenticated role).
- * Backend @Roles guards remain the authoritative enforcement boundary.
- */
-export default function AdminPreviewGuard({ superAdminOnly = false, children }) {
-  const { user } = useAuth()
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
   const { previewRole, loading } = useAdminData()
   const isOfflineDevPreview =
     import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true' && !user
@@ -29,21 +23,15 @@ export default function AdminPreviewGuard({ superAdminOnly = false, children }) 
     )
   }
 
-<<<<<<< HEAD
-  if (!isOfflineDevPreview && user?.role !== 'ADMIN') {
+  if (!isOfflineDevPreview && !ADMIN_ROLES.has(user?.role)) {
     return <Navigate to="/login" replace />
   }
 
-  if (import.meta.env.DEV && superAdminOnly && previewRole === 'DEPARTMENT_ADMIN') {
-=======
-  const isOfflineMockMode =
-    !user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true'
   const isDeptAdmin = user
     ? user.role === 'DEPARTMENT_ADMIN'
-    : isOfflineMockMode && previewRole === 'DEPARTMENT_ADMIN'
+    : isOfflineDevPreview && previewRole === 'DEPARTMENT_ADMIN'
 
   if (superAdminOnly && isDeptAdmin) {
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
     return (
       <section className="mx-auto max-w-lg rounded-2xl border border-abes-border bg-abes-surface p-8 text-center shadow-xs">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-abes-bg text-abes-maroon">

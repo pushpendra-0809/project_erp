@@ -25,14 +25,11 @@ import {
   UpdateCalendarEventDto,
 } from './dto/calendar-event.dto';
 import { CreateUserDto } from './dto/create-user.dto';
-<<<<<<< HEAD
 import { GetAuditLogsQueryDto } from './dto/get-audit-logs-query.dto';
-import { ListFacultyAssignmentsQueryDto } from './dto/list-faculty-assignments-query.dto';
-=======
 import { ListAttendanceQueryDto } from './dto/list-attendance-query.dto';
+import { ListFacultyAssignmentsQueryDto } from './dto/list-faculty-assignments-query.dto';
 import { ListFacultyQueryDto } from './dto/list-faculty-query.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpsertTimetableDto } from './dto/upsert-timetable.dto';
@@ -108,17 +105,8 @@ export class AdminController {
   }
 
   @Get('audit-logs')
-<<<<<<< HEAD
-  getAuditLogs(@Query() query: GetAuditLogsQueryDto) {
-=======
   @Roles(Role.ADMIN, Role.SUPER_ADMIN)
-  getAuditLogs(
-    @Query('limit') limit?: string,
-    @Query('action') action?: string,
-    @Query('resource') resource?: string,
-  ) {
-    const parsed = limit ? Number.parseInt(limit, 10) : 50;
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
+  getAuditLogs(@Query() query: GetAuditLogsQueryDto) {
     return this.adminService.getAuditLogs(
       query.limit ?? 50,
       query.action,
@@ -134,16 +122,11 @@ export class AdminController {
   }
 
   @Get('faculty-assignments')
-<<<<<<< HEAD
-  listFacultyAssignments(@Query() query: ListFacultyAssignmentsQueryDto) {
-    return this.adminService.listFacultyAssignments(query.section);
-=======
   listFacultyAssignments(
     @CurrentUser() user: SessionUser,
-    @Query('section') section?: string,
+    @Query() query: ListFacultyAssignmentsQueryDto,
   ) {
-    return this.adminService.listFacultyAssignments(section, user);
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
+    return this.adminService.listFacultyAssignments(query.section, user);
   }
 
   @Post('users')
