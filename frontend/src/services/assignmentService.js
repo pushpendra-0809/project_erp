@@ -2,19 +2,20 @@ import apiClient from './apiClient'
 
 const MOCK_STORE_PATH = '/src/data/mock/assignmentMockStore.js'
 const MOCK_FILE_DB_PATH = '/src/data/mock/assignmentFileDb.js'
+const USE_LOCAL_MOCK = import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true'
 
 async function loadMockStore() {
-  if (!import.meta.env.DEV) return null
+  if (!import.meta.env.DEV || import.meta.env.VITE_USE_LOCAL_STUDENT_DATA !== 'true') return null
   return import(/* @vite-ignore */ MOCK_STORE_PATH)
 }
 
 async function loadMockFileDb() {
-  if (!import.meta.env.DEV) return null
+  if (!import.meta.env.DEV || import.meta.env.VITE_USE_LOCAL_STUDENT_DATA !== 'true') return null
   return import(/* @vite-ignore */ MOCK_FILE_DB_PATH)
 }
 
 export async function getFacultyAssignmentsData() {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     const fileDb = await loadMockFileDb()
     if (mockStore?.getMockFacultyAssignmentsData) {
@@ -30,7 +31,7 @@ export async function getFacultyAssignmentsData() {
 }
 
 export async function createFacultyAssignment(payload, validatedFile) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     const fileDb = await loadMockFileDb()
     let attachment = null
@@ -57,7 +58,7 @@ export async function createFacultyAssignment(payload, validatedFile) {
 }
 
 export async function updateFacultyAssignment(assignmentId, updates, validatedFile) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     const fileDb = await loadMockFileDb()
     let nextUpdates = { ...updates }
@@ -88,7 +89,7 @@ export async function updateFacultyAssignment(assignmentId, updates, validatedFi
 }
 
 export async function deleteFacultyAssignment(assignmentId) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     const fileDb = await loadMockFileDb()
     const result = mockStore.deleteMockAssignment(assignmentId)
@@ -103,7 +104,7 @@ export async function deleteFacultyAssignment(assignmentId) {
 }
 
 export async function evaluateStudentSubmission(payload) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.evaluateMockSubmission(payload)
   }
@@ -116,7 +117,7 @@ export async function evaluateStudentSubmission(payload) {
 }
 
 export async function publishAssignmentEvaluations(assignmentId, publish) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.togglePublishMockEvaluations(assignmentId, publish)
   }
@@ -131,7 +132,7 @@ export async function publishAssignmentEvaluations(assignmentId, publish) {
 }
 
 export async function getStudentAssignmentsList(studentIdentity) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     const fileDb = await loadMockFileDb()
     if (fileDb?.cleanupOrphanedBinaryFiles && mockStore?.getAllReferencedAssignmentFileIds) {
@@ -151,7 +152,7 @@ export async function submitStudentAssignment({
   section,
   validatedFile,
 }) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     const fileDb = await loadMockFileDb()
     const fileId = `file-sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
@@ -189,7 +190,7 @@ export async function downloadAssignmentBinaryFile(fileMeta) {
   }
 
   let blob
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const fileDb = await loadMockFileDb()
     const record = await fileDb?.getBinaryFile(fileMeta.fileId)
     blob = record?.blob || null
@@ -215,7 +216,7 @@ export async function downloadAssignmentBinaryFile(fileMeta) {
 }
 
 export async function resetDevAssignmentDemoData() {
-  if (!import.meta.env.DEV) return null
+  if (!USE_LOCAL_MOCK) return null
   const mockStore = await loadMockStore()
   const fileDb = await loadMockFileDb()
   const resetStore = mockStore?.resetMockAssignmentsStore?.()

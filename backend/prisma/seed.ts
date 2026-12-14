@@ -63,6 +63,27 @@ async function main() {
     },
   });
 
+  await prisma.user.upsert({
+    where: { email: 'superadmin@abes.ac.in' },
+    update: {},
+    create: {
+      email: 'superadmin@abes.ac.in',
+      passwordHash: demoPasswordHash,
+      role: Role.SUPER_ADMIN,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: 'deptadmin.cse@abes.ac.in' },
+    update: {},
+    create: {
+      email: 'deptadmin.cse@abes.ac.in',
+      passwordHash: demoPasswordHash,
+      role: Role.DEPARTMENT_ADMIN,
+      departmentScope: 'CSE',
+    },
+  });
+
   const facultyProfile = await prisma.facultyProfile.upsert({
     where: { userId: facultyUser.id },
     update: {},

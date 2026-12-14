@@ -28,7 +28,10 @@ dist-ssr
 *.sln
 *.sw?
 
+<<<<<<< HEAD
 # Local-only personal academic data
 src/data/local/
 *.local.json
 *.local.js
+=======
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9

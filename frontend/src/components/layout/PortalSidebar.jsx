@@ -20,12 +20,15 @@ export default function PortalSidebar({
   const navigate = useNavigate()
 
   const handleLogout = async () => {
-    if (onLogout) {
-      await onLogout()
-    } else {
-      await logout()
+    try {
+      if (onLogout) {
+        await onLogout()
+      } else {
+        await logout()
+      }
+    } finally {
+      navigate('/login', { replace: true })
     }
-    navigate('/login', { replace: true })
   }
 
   useEffect(() => {

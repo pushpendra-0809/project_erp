@@ -2,15 +2,21 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ROLE_HOME_ROUTES } from './authRoutes'
 import { useAuth } from './useAuth'
 
+<<<<<<< HEAD
+=======
+const ROLE_HOME_ROUTES = {
+  ADMIN: '/admin',
+  SUPER_ADMIN: '/admin',
+  DEPARTMENT_ADMIN: '/admin',
+  FACULTY: '/faculty',
+  STUDENT: '/student',
+}
+
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export default function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-
-  // Allow offline UI development and portal switching in local dev when no backend session exists.
-  if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
-    return children
-  }
 
   if (loading) {
     return (
@@ -18,6 +24,11 @@ export default function ProtectedRoute({ allowedRoles, children }) {
         Verifying session...
       </div>
     )
+  }
+
+  // Allow offline UI development and portal switching in local dev when explicitly enabled and unauthenticated.
+  if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
+    return children
   }
 
   if (!user) {

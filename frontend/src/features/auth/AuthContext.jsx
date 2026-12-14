@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AUTH_UNAUTHORIZED_EVENT } from '../../services/apiClient'
 import { getCurrentUserRequest, loginRequest, logoutRequest } from '../../services/authService'
 import { AuthContext } from './useAuth'
 
@@ -34,15 +35,28 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null)
+    }
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized)
+    return () => {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized)
+    }
+  }, [])
+
   const login = useCallback(async (email, password) => {
-    const loggedInUser = await loginRequest(email, password)
-    setUser(loggedInUser)
-    return loggedInUser
+    await loginRequest(email, password)
+    const canonicalUser = await getCurrentUserRequest()
+    setUser(canonicalUser)
+    return canonicalUser
   }, [])
 
   const logout = useCallback(async () => {
     try {
       await logoutRequest()
+    } catch {
+      // Clear local session even when backend session is expired or unreachable.
     } finally {
       setUser(null)
     }

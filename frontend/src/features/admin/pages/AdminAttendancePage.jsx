@@ -33,6 +33,7 @@ export default function AdminAttendancePage() {
     faculty,
     students,
     adminAttendanceRecords,
+    attendanceSummary,
     attendanceCorrections,
     previewRole,
     loading,
@@ -84,12 +85,12 @@ export default function AdminAttendancePage() {
         const sub = subjectMap.get(rec.subjectId)
         const cls = classMap.get(rec.classId)
         const hay = [
-          stu?.fullName,
-          stu?.rollNumber,
+          stu?.fullName || rec.studentName,
+          stu?.rollNumber || rec.rollNumber,
           sub?.code,
-          sub?.name,
+          sub?.name || rec.subjectLabel,
           cls?.displayName,
-          cls?.sectionCode,
+          cls?.sectionCode || rec.classLabel,
         ]
           .filter(Boolean)
           .join(' ')
@@ -146,13 +147,22 @@ export default function AdminAttendancePage() {
   ])
 
   const stats = useMemo(() => {
+    if (attendanceSummary) {
+      return {
+        total: attendanceSummary.totalRecords ?? filteredRecords.length,
+        present: attendanceSummary.totalPresent ?? 0,
+        absent: attendanceSummary.totalAbsent ?? 0,
+        exempt: 0,
+        pct: `${attendanceSummary.averagePercentage ?? 0}%`,
+      }
+    }
     const present = filteredRecords.filter((r) => r.status === 'PRESENT').length
     const absent = filteredRecords.filter((r) => r.status === 'ABSENT').length
     const exempt = filteredRecords.filter((r) => r.status === 'EXEMPT').length
     const eligible = present + absent
     const pct = eligible > 0 ? `${((present / eligible) * 100).toFixed(1)}%` : 'N/A'
     return { total: filteredRecords.length, present, absent, exempt, pct }
-  }, [filteredRecords])
+  }, [filteredRecords, attendanceSummary])
 
   const handleExport = async () => {
     setExporting(true)
@@ -218,8 +228,10 @@ export default function AdminAttendancePage() {
         const stu = studentMap.get(row.studentId)
         return (
           <div>
-            <p className="font-semibold text-abes-navy">{stu?.fullName || row.studentId}</p>
-            <p className="text-xs text-abes-muted">{stu?.rollNumber || ''}</p>
+            <p className="font-semibold text-abes-navy">
+              {stu?.fullName || row.studentName || row.studentId}
+            </p>
+            <p className="text-xs text-abes-muted">{stu?.rollNumber || row.rollNumber || ''}</p>
           </div>
         )
       },
@@ -231,13 +243,14 @@ export default function AdminAttendancePage() {
         const cls = classMap.get(row.classId)
         const sub = subjectMap.get(row.subjectId)
         const dept = deptMap.get(row.departmentId)
+        const subjectText = sub ? `${sub.code} — ${sub.name}` : row.subjectLabel || '—'
+        const deptText = dept?.code || row.departmentCode || ''
+        const classText = cls?.displayName || cls?.sectionCode || row.classLabel || ''
         return (
           <div>
-            <p className="font-medium text-abes-navy">
-              {sub?.code} — {sub?.name}
-            </p>
+            <p className="font-medium text-abes-navy">{subjectText}</p>
             <p className="text-xs text-abes-muted">
-              {dept?.code} • {cls?.displayName || cls?.sectionCode}
+              {[deptText, classText].filter(Boolean).join(' • ') || '—'}
             </p>
           </div>
         )
@@ -258,9 +271,16 @@ export default function AdminAttendancePage() {
     {
       key: 'status',
       header: 'Status',
-      render: (row) => (
-        <span className={`text-xs font-semibold ${statusTextClass(row.status)}`}>{row.status}</span>
-      ),
+      render: (row) =>
+        row.status ? (
+          <span className={`text-xs font-semibold ${statusTextClass(row.status)}`}>
+            {row.status}
+          </span>
+        ) : (
+          <span className="text-xs font-semibold text-abes-navy">
+            {row.present ?? 0}/{row.total ?? 0} ({row.percentage ?? 0}%)
+          </span>
+        ),
     },
     {
       key: 'actions',

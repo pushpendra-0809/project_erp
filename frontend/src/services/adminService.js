@@ -1,14 +1,51 @@
 import apiClient from './apiClient'
 
 const MOCK_STORE_PATH = '/src/data/mock/adminMockStore.js'
+const USE_LOCAL_MOCK =
+  import.meta.env.DEV &&
+  (import.meta.env.VITE_USE_LOCAL_ADMIN_DATA === 'true' ||
+    import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true')
+
+export function isAdminLocalMockMode() {
+  return USE_LOCAL_MOCK
+}
 
 async function loadMockStore() {
-  if (!import.meta.env.DEV) return null
+  if (
+    !import.meta.env.DEV ||
+    (import.meta.env.VITE_USE_LOCAL_ADMIN_DATA !== 'true' &&
+      import.meta.env.VITE_USE_LOCAL_STUDENT_DATA !== 'true')
+  ) {
+    return null
+  }
   return import(/* @vite-ignore */ MOCK_STORE_PATH)
 }
 
+function mapCalendarCategory(value) {
+  const upper = String(value || '')
+    .trim()
+    .toUpperCase()
+  if (upper === 'EXAMINATION') return 'EXAM'
+  if (upper === 'ACADEMIC_EVENT' || upper === 'REGISTRATION' || upper === 'DEADLINE') {
+    return 'ACADEMIC'
+  }
+  if (upper === 'WORKSHOP' || upper === 'OTHER') return 'EVENT'
+  if (['ACADEMIC', 'EXAM', 'HOLIDAY', 'EVENT', 'ADMINISTRATIVE'].includes(upper)) {
+    return upper
+  }
+  return 'ACADEMIC'
+}
+
+function toIsoDateTime(value, endOfDay = false) {
+  if (!value) return undefined
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return endOfDay ? `${value}T23:59:59.000Z` : `${value}T09:00:00.000Z`
+  }
+  return value
+}
+
 export async function getAdminDashboardData(previewRole) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     if (mockStore?.getMockAdminDashboard) {
       return mockStore.getMockAdminDashboard(previewRole)
@@ -16,23 +53,57 @@ export async function getAdminDashboardData(previewRole) {
   }
 
   const response = await apiClient.get('/admin/dashboard')
-  return response.data
+  const payload = response.data || {}
+  const scope = payload.scope || 'ALL'
+  const summary = payload.summary || {}
+  return {
+    identity: {
+      fullName: scope === 'ALL' ? 'Institution Administrator' : `${scope} Department Admin`,
+      role: scope === 'ALL' ? 'SUPER_ADMIN' : 'DEPARTMENT_ADMIN',
+      roleLabel: scope === 'ALL' ? 'Super Admin' : `${scope} Department Admin`,
+      departmentCode: scope,
+      departmentName: scope === 'ALL' ? 'All Departments' : `${scope} Department`,
+    },
+    totals: {
+      departments: summary.totalDepartments ?? 0,
+      students: summary.totalStudents ?? 0,
+      activeStudents: summary.activeStudents ?? 0,
+      inactiveStudents: summary.inactiveStudents ?? 0,
+      faculty: summary.totalFaculty ?? 0,
+      activeClasses: 0,
+      activeSubjects: 0,
+      activeAllocations: 0,
+      pendingTasks: 0,
+    },
+    attendanceOverview: payload.attendanceOverview || {
+      totalRecords: 0,
+      totalPresent: 0,
+      totalAbsent: 0,
+      totalConducted: 0,
+      averagePercentage: 0,
+    },
+    recentActivity: payload.recentActivity || [],
+    departments: [],
+    pendingTasks: [],
+    activeSession: '2026-27',
+    isDemoData: false,
+  }
 }
 
 export async function getDevAdminPreviewRole() {
-  if (!import.meta.env.DEV) return null
+  if (!USE_LOCAL_MOCK) return null
   const mockStore = await loadMockStore()
   return mockStore?.getMockAdminPreviewRole?.() || 'SUPER_ADMIN'
 }
 
 export async function setDevAdminPreviewRole(role) {
-  if (!import.meta.env.DEV) return null
+  if (!USE_LOCAL_MOCK) return null
   const mockStore = await loadMockStore()
   return mockStore?.setMockAdminPreviewRole?.(role) || 'SUPER_ADMIN'
 }
 
 export async function getDepartments() {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockDepartments()
   }
@@ -41,7 +112,7 @@ export async function getDepartments() {
 }
 
 export async function getDepartmentById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockDepartmentById(id)
   }
@@ -50,7 +121,7 @@ export async function getDepartmentById(id) {
 }
 
 export async function createDepartment(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockDepartment(data)
   }
@@ -59,7 +130,7 @@ export async function createDepartment(data) {
 }
 
 export async function updateDepartment(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockDepartment(id, data)
   }
@@ -68,7 +139,7 @@ export async function updateDepartment(id, data) {
 }
 
 export async function setDepartmentStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockDepartmentStatus(id, isActive)
   }
@@ -77,7 +148,7 @@ export async function setDepartmentStatus(id, isActive) {
 }
 
 export async function getBranches(departmentId) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockBranches(departmentId)
   }
@@ -88,7 +159,7 @@ export async function getBranches(departmentId) {
 }
 
 export async function createBranch(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockBranch(data)
   }
@@ -97,7 +168,7 @@ export async function createBranch(data) {
 }
 
 export async function updateBranch(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockBranch(id, data)
   }
@@ -106,7 +177,7 @@ export async function updateBranch(id, data) {
 }
 
 export async function setBranchStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockBranchStatus(id, isActive)
   }
@@ -115,7 +186,7 @@ export async function setBranchStatus(id, isActive) {
 }
 
 export async function getAcademicSessions() {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAcademicSessions()
   }
@@ -124,7 +195,7 @@ export async function getAcademicSessions() {
 }
 
 export async function createAcademicSession(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockAcademicSession(data)
   }
@@ -133,7 +204,7 @@ export async function createAcademicSession(data) {
 }
 
 export async function updateAcademicSession(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockAcademicSession(id, data)
   }
@@ -142,7 +213,7 @@ export async function updateAcademicSession(id, data) {
 }
 
 export async function setAcademicSessionStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockAcademicSessionStatus(id, isActive)
   }
@@ -151,7 +222,7 @@ export async function setAcademicSessionStatus(id, isActive) {
 }
 
 export async function getClasses(filters) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockClasses(filters)
   }
@@ -160,7 +231,7 @@ export async function getClasses(filters) {
 }
 
 export async function getClassById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockClassById(id)
   }
@@ -169,7 +240,7 @@ export async function getClassById(id) {
 }
 
 export async function createClass(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockClass(data)
   }
@@ -178,7 +249,7 @@ export async function createClass(data) {
 }
 
 export async function updateClass(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockClass(id, data)
   }
@@ -187,7 +258,7 @@ export async function updateClass(id, data) {
 }
 
 export async function setClassStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockClassStatus(id, isActive)
   }
@@ -196,7 +267,7 @@ export async function setClassStatus(id, isActive) {
 }
 
 export async function getGroups(classId) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockGroups(classId)
   }
@@ -207,7 +278,7 @@ export async function getGroups(classId) {
 }
 
 export async function createGroup(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockGroup(data)
   }
@@ -216,7 +287,7 @@ export async function createGroup(data) {
 }
 
 export async function updateGroup(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockGroup(id, data)
   }
@@ -225,7 +296,7 @@ export async function updateGroup(id, data) {
 }
 
 export async function setGroupStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockGroupStatus(id, isActive)
   }
@@ -234,7 +305,7 @@ export async function setGroupStatus(id, isActive) {
 }
 
 export async function getSubjects(filters) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockSubjects(filters)
   }
@@ -243,7 +314,7 @@ export async function getSubjects(filters) {
 }
 
 export async function getSubjectById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockSubjectById(id)
   }
@@ -252,7 +323,7 @@ export async function getSubjectById(id) {
 }
 
 export async function createSubject(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockSubject(data)
   }
@@ -261,7 +332,7 @@ export async function createSubject(data) {
 }
 
 export async function updateSubject(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockSubject(id, data)
   }
@@ -270,7 +341,7 @@ export async function updateSubject(id, data) {
 }
 
 export async function setSubjectStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockSubjectStatus(id, isActive)
   }
@@ -278,17 +349,27 @@ export async function setSubjectStatus(id, isActive) {
   return response.data
 }
 
-export async function getFacultyList(filters) {
-  if (import.meta.env.DEV) {
+export async function getFacultyList(filters = {}) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockFaculty(filters)
   }
   const response = await apiClient.get('/admin/faculty', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((f) => ({
+    ...f,
+    email: f.user?.email || '',
+    isActive: f.user?.isActive ?? true,
+    departmentCode: f.department,
+    assignmentsCount: f._count?.assignments ?? 0,
+  }))
+  return {
+    data: rows,
+    meta: response.data?.meta || { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function getFacultyById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockFacultyById(id)
   }
@@ -297,7 +378,7 @@ export async function getFacultyById(id) {
 }
 
 export async function createFaculty(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockFaculty(data)
   }
@@ -306,7 +387,7 @@ export async function createFaculty(data) {
 }
 
 export async function updateFaculty(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockFaculty(id, data)
   }
@@ -315,7 +396,7 @@ export async function updateFaculty(id, data) {
 }
 
 export async function setFacultyStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockFacultyStatus(id, isActive)
   }
@@ -323,17 +404,29 @@ export async function setFacultyStatus(id, isActive) {
   return response.data
 }
 
-export async function getStudents(filters) {
-  if (import.meta.env.DEV) {
+export async function getStudents(filters = {}) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockStudents(filters)
   }
   const response = await apiClient.get('/admin/students', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((s) => ({
+    ...s,
+    admissionNo: s.rollNumber,
+    email: s.user?.email || '',
+    isActive: s.user?.isActive ?? true,
+    sectionCode: s.section,
+    departmentCode: s.section?.split('-')[0] || '',
+    sessionName: s.session,
+  }))
+  return {
+    data: rows,
+    meta: response.data?.meta || { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function getStudentById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockStudentById(id)
   }
@@ -342,7 +435,7 @@ export async function getStudentById(id) {
 }
 
 export async function getStudentEnrollments(studentId) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockStudentEnrollments(studentId)
   }
@@ -353,7 +446,7 @@ export async function getStudentEnrollments(studentId) {
 }
 
 export async function createStudent(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockStudent(data)
   }
@@ -362,7 +455,7 @@ export async function createStudent(data) {
 }
 
 export async function updateStudent(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockStudent(id, data)
   }
@@ -371,7 +464,7 @@ export async function updateStudent(id, data) {
 }
 
 export async function setStudentStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockStudentStatus(id, isActive)
   }
@@ -380,7 +473,7 @@ export async function setStudentStatus(id, isActive) {
 }
 
 export async function transferStudent(id, transferData) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.transferMockStudent(id, transferData)
   }
@@ -389,7 +482,7 @@ export async function transferStudent(id, transferData) {
 }
 
 export async function getFacultyAllocations(filters) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockFacultyAllocations(filters)
   }
@@ -398,7 +491,7 @@ export async function getFacultyAllocations(filters) {
 }
 
 export async function createFacultyAllocation(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockFacultyAllocation(data)
   }
@@ -407,7 +500,7 @@ export async function createFacultyAllocation(data) {
 }
 
 export async function updateFacultyAllocation(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockFacultyAllocation(id, data)
   }
@@ -416,7 +509,7 @@ export async function updateFacultyAllocation(id, data) {
 }
 
 export async function setFacultyAllocationStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockFacultyAllocationStatus(id, isActive)
   }
@@ -449,7 +542,7 @@ export async function upsertTimetableRequest(payload) {
 // --- MODULE G: CENTRAL TIMETABLE MANAGEMENT ---
 
 export async function getTimetableSlots(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockTimetableSlots(filters)
   }
@@ -458,7 +551,7 @@ export async function getTimetableSlots(filters = {}) {
 }
 
 export async function getTimetableSlotById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockTimetableSlotById(id)
   }
@@ -467,7 +560,7 @@ export async function getTimetableSlotById(id) {
 }
 
 export async function createTimetableSlot(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockTimetableSlot(data)
   }
@@ -476,7 +569,7 @@ export async function createTimetableSlot(data) {
 }
 
 export async function updateTimetableSlot(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockTimetableSlot(id, data)
   }
@@ -485,7 +578,7 @@ export async function updateTimetableSlot(id, data) {
 }
 
 export async function setTimetableSlotStatus(id, status) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockTimetableSlotStatus(id, status)
   }
@@ -494,7 +587,7 @@ export async function setTimetableSlotStatus(id, status) {
 }
 
 export async function publishTimetable(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.publishMockTimetable(data)
   }
@@ -503,7 +596,7 @@ export async function publishTimetable(data) {
 }
 
 export async function getTimetableVersions(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockTimetableVersions(filters)
   }
@@ -514,16 +607,29 @@ export async function getTimetableVersions(filters = {}) {
 // --- MODULE H: ATTENDANCE MANAGEMENT & CORRECTIONS ---
 
 export async function getAdminAttendance(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminAttendance(filters)
   }
   const response = await apiClient.get('/admin/attendance', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((r) => ({
+    ...r,
+    rollNumber: r.student?.rollNumber || '',
+    studentName: r.student?.fullName || '',
+    classLabel: r.student?.section || '',
+    departmentCode: r.student?.section?.split('-')[0] || '',
+    subjectLabel: r.subject ? `${r.subject.code} - ${r.subject.name}` : '',
+    attendanceDate: r.updatedAt ? String(r.updatedAt).slice(0, 10) : '',
+  }))
+  return {
+    data: rows,
+    summary: response.data?.summary || null,
+    meta: response.data?.meta || { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function getAdminAttendanceRecord(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminAttendanceRecord(id)
   }
@@ -532,7 +638,7 @@ export async function getAdminAttendanceRecord(id) {
 }
 
 export async function correctAdminAttendance(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.correctMockAdminAttendance(id, data)
   }
@@ -541,7 +647,7 @@ export async function correctAdminAttendance(id, data) {
 }
 
 export async function getAttendanceCorrections(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAttendanceCorrections(filters)
   }
@@ -552,34 +658,65 @@ export async function getAttendanceCorrections(filters = {}) {
 // --- MODULE I: ACADEMIC CALENDAR ---
 
 export async function getAcademicCalendarEvents(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAcademicCalendarEvents(filters)
   }
   const response = await apiClient.get('/admin/calendar/events', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((e) => ({
+    ...e,
+    eventType: e.category,
+    startDate: e.eventDate ? String(e.eventDate).slice(0, 10) : '',
+    endDate: e.endDate ? String(e.endDate).slice(0, 10) : '',
+  }))
+  return {
+    data: rows,
+    meta: response.data?.meta || { page: 1, limit: 50, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function createAcademicCalendarEvent(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockAcademicCalendarEvent(data)
   }
-  const response = await apiClient.post('/admin/calendar/events', data)
+  const payload = {
+    title: data.title,
+    ...(data.description ? { description: data.description } : {}),
+    category: data.category || mapCalendarCategory(data.eventType),
+    eventDate: toIsoDateTime(data.eventDate || data.startDate),
+    ...(data.endDate ? { endDate: toIsoDateTime(data.endDate, true) } : {}),
+    ...(data.location ? { location: data.location } : {}),
+    ...(data.departmentScope ? { departmentScope: data.departmentScope } : {}),
+  }
+  const response = await apiClient.post('/admin/calendar/events', payload)
   return response.data
 }
 
 export async function updateAcademicCalendarEvent(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockAcademicCalendarEvent(id, data)
   }
-  const response = await apiClient.patch(`/admin/calendar/events/${id}`, data)
+  const payload = {
+    ...(data.title !== undefined ? { title: data.title } : {}),
+    ...(data.description !== undefined ? { description: data.description } : {}),
+    ...(data.category !== undefined || data.eventType !== undefined
+      ? { category: data.category || mapCalendarCategory(data.eventType) }
+      : {}),
+    ...(data.eventDate !== undefined || data.startDate !== undefined
+      ? { eventDate: toIsoDateTime(data.eventDate || data.startDate) }
+      : {}),
+    ...(data.endDate !== undefined ? { endDate: toIsoDateTime(data.endDate, true) } : {}),
+    ...(data.location !== undefined ? { location: data.location } : {}),
+    ...(data.departmentScope !== undefined ? { departmentScope: data.departmentScope } : {}),
+  }
+  const response = await apiClient.patch(`/admin/calendar/events/${id}`, payload)
   return response.data
 }
 
 export async function setAcademicCalendarEventStatus(id, status) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockAcademicCalendarEventStatus(id, status)
   }
@@ -588,7 +725,7 @@ export async function setAcademicCalendarEventStatus(id, status) {
 }
 
 export async function deleteAcademicCalendarDraft(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.deleteMockAcademicCalendarDraft(id)
   }
@@ -599,16 +736,16 @@ export async function deleteAcademicCalendarDraft(id) {
 // --- MODULE J: USER & ACCESS MANAGEMENT ---
 
 export async function getAdminUsers(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminUsers(filters)
   }
   const response = await apiClient.get('/admin/users', { params: filters })
-  return response.data
+  return response.data?.users || []
 }
 
 export async function getAdminUserById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminUserById(id)
   }
@@ -617,7 +754,7 @@ export async function getAdminUserById(id) {
 }
 
 export async function createAdminUser(data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.createMockAdminUser(data)
   }
@@ -626,7 +763,7 @@ export async function createAdminUser(data) {
 }
 
 export async function updateAdminUser(id, data) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockAdminUser(id, data)
   }
@@ -635,7 +772,7 @@ export async function updateAdminUser(id, data) {
 }
 
 export async function setAdminUserStatus(id, isActive) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.setMockAdminUserStatus(id, isActive)
   }
@@ -646,7 +783,7 @@ export async function setAdminUserStatus(id, isActive) {
 // --- MODULE K: REPORTS & ANALYTICS ---
 
 export async function getAdminReportSummary(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminReportSummary(filters)
   }
@@ -655,7 +792,7 @@ export async function getAdminReportSummary(filters = {}) {
 }
 
 export async function getAdminReportData(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminReportData(filters)
   }
@@ -666,16 +803,16 @@ export async function getAdminReportData(filters = {}) {
 // --- MODULE L: AUDIT LOGS ---
 
 export async function getAdminAuditLogs(filters = {}) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminAuditLogs(filters)
   }
   const response = await apiClient.get('/admin/audit-logs', { params: filters })
-  return response.data
+  return response.data?.logs || []
 }
 
 export async function getAdminAuditLogById(id) {
-  if (import.meta.env.DEV) {
+  if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockAdminAuditLogById(id)
   }

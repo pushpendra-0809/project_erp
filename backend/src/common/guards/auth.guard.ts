@@ -1,13 +1,21 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
+<<<<<<< HEAD
 import { timingSafeEqual } from 'node:crypto';
+=======
+import { Role } from '@prisma/client';
+import {
+  isValidDepartmentScope,
+} from '../../admin/department-scope.util';
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 import { PrismaService } from '../../prisma/prisma.service';
 import { IS_METRICS_ENDPOINT_KEY } from '../decorators/metrics-endpoint.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
@@ -74,7 +82,11 @@ export class AuthGuard implements CanActivate {
 
     const dbUser = await this.prisma.user.findUnique({
       where: { id: sessionUser.userId },
+<<<<<<< HEAD
       select: { isActive: true, role: true },
+=======
+      select: { isActive: true, role: true, departmentScope: true },
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
     });
 
     if (!dbUser || !dbUser.isActive) {
@@ -88,11 +100,29 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Account is inactive');
     }
 
+<<<<<<< HEAD
     // Keep session role aligned with the authoritative database role.
     if (dbUser.role) {
       sessionUser.role = dbUser.role;
     }
 
+=======
+    if (
+      dbUser.role === Role.DEPARTMENT_ADMIN &&
+      !isValidDepartmentScope(dbUser.departmentScope)
+    ) {
+      throw new ForbiddenException(
+        'Department scope is missing or malformed for this administrator',
+      );
+    }
+
+    request.session.user = {
+      ...sessionUser,
+      role: dbUser.role,
+      departmentScope: dbUser.departmentScope ?? null,
+    };
+
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
     return true;
   }
 }

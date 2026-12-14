@@ -1,6 +1,9 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import AdminDashboardPage from '../features/admin/AdminDashboardPage'
 import AdminPreviewGuard from '../features/admin/components/AdminPreviewGuard'
+import LoginPage from '../features/auth/LoginPage'
+import ProtectedRoute from '../features/auth/ProtectedRoute'
+import { useAuth } from '../features/auth/useAuth'
 import AdminAttendancePage from '../features/admin/pages/AdminAttendancePage'
 import AdminAuditLogsPage from '../features/admin/pages/AdminAuditLogsPage'
 import AdminCalendarPage from '../features/admin/pages/AdminCalendarPage'
@@ -80,11 +83,41 @@ function NotFoundPage() {
   )
 }
 
+const ROLE_HOME_ROUTES = {
+  ADMIN: '/admin',
+  SUPER_ADMIN: '/admin',
+  DEPARTMENT_ADMIN: '/admin',
+  FACULTY: '/faculty',
+  STUDENT: '/student',
+}
+
+function HomeRedirect() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-abes-bg text-sm text-abes-muted">
+        Verifying session...
+      </div>
+    )
+  }
+  if (user) {
+    return <Navigate to={ROLE_HOME_ROUTES[user.role] || '/login'} replace />
+  }
+  if (import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
+    return <Navigate to="/student" replace />
+  }
+  return <Navigate to="/login" replace />
+}
+
 export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+<<<<<<< HEAD
         <Route path="/" element={<RootRedirect />} />
+=======
+        <Route path="/" element={<HomeRedirect />} />
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
         <Route path="/login" element={<LoginPage />} />
 
         <Route
@@ -124,7 +157,11 @@ export default function AppRoutes() {
         <Route
           path="/admin"
           element={
+<<<<<<< HEAD
             <ProtectedRoute allowedRoles={['ADMIN']}>
+=======
+            <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'DEPARTMENT_ADMIN']}>
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
               <AdminDashboardLayout />
             </ProtectedRoute>
           }

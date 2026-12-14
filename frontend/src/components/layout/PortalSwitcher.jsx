@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { useAuth } from '../../features/auth/useAuth'
 import {
   ArrowLeftRight,
   Check,
@@ -34,6 +35,7 @@ const PORTAL_OPTIONS = [
 ]
 
 export default function PortalSwitcher() {
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
   const location = useLocation()
@@ -61,7 +63,9 @@ export default function PortalSwitcher() {
     }
   }, [open])
 
-  if (!import.meta.env.DEV) return null
+  if (!import.meta.env.DEV || user || import.meta.env.VITE_USE_LOCAL_STUDENT_DATA !== 'true') {
+    return null
+  }
 
   const activePortal =
     PORTAL_OPTIONS.find((item) => location.pathname.startsWith(item.prefix)) || PORTAL_OPTIONS[0]

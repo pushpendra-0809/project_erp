@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { addSanitizedRow, sanitizeSpreadsheetCell } from './spreadsheetSanitizer'
 
 export { sanitizeSpreadsheetCell }
@@ -5,6 +6,27 @@ export { sanitizeSpreadsheetCell }
 function triggerWorkbookDownload(buffer, fileName) {
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+=======
+function escapeCsvCell(value) {
+  const raw = value === null || value === undefined ? '' : String(value)
+  // Prevent CSV/Excel formula injection (=, +, -, @, tab, CR)
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`
+  }
+  return safe
+}
+
+function buildCsvSection(title, columns, rows) {
+  const headerLine = columns.map((col) => escapeCsvCell(col.header)).join(',')
+  const dataLines = rows.map((row) => columns.map((col) => escapeCsvCell(row?.[col.key])).join(','))
+  return [`# ${title}`, headerLine, ...dataLines].join('\r\n')
+}
+
+function triggerCsvDownload(csvText, fileName) {
+  const blob = new Blob([`\uFEFF${csvText}`], {
+    type: 'text/csv;charset=utf-8;',
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
   })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
@@ -16,6 +38,7 @@ function triggerWorkbookDownload(buffer, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+<<<<<<< HEAD
 function styleHeaderRow(worksheet, headerFillHex = '702438') {
   const headerRow = worksheet.getRow(1)
   headerRow.height = 24
@@ -47,79 +70,48 @@ function styleHeaderRow(worksheet, headerFillHex = '702438') {
  * Exports Attendance Summary + Session-wise Records as a genuine `.xlsx` workbook.
  * Dynamically imports `exceljs` only when triggered.
  */
+=======
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export async function exportAttendanceWorkbook({
   assignments = [],
   rosters = {},
   lockedAttendanceSessions = {},
   activeClassKey = '',
-  activeTimeSlot = '',
-  activeDate = '',
 }) {
-  const ExcelJS = (await import('exceljs')).default
-  const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'ABES Engineering College ERP'
-  workbook.created = new Date()
-
-  // Sheet 1: Cumulative Attendance Summary
-  const summarySheet = workbook.addWorksheet('Attendance Summary')
-  summarySheet.columns = [
-    { header: 'Roll Number', key: 'rollNumber', width: 18 },
-    { header: 'Student Name', key: 'fullName', width: 24 },
-    { header: 'Section', key: 'section', width: 12 },
-    { header: 'Subject Code', key: 'subjectCode', width: 14 },
-    { header: 'Subject Name', key: 'subjectName', width: 34 },
-    { header: 'Type', key: 'type', width: 10 },
-    { header: 'Present', key: 'present', width: 10 },
-    { header: 'Absent', key: 'absent', width: 10 },
-    { header: 'Exempt', key: 'exempt', width: 10 },
-    { header: 'Total Conducted', key: 'total', width: 16 },
-    { header: 'Attendance %', key: 'percentage', width: 14 },
-  ]
-
   const targetAssignments = activeClassKey
     ? assignments.filter((a) => `${a.section}::${a.subjectCode}` === activeClassKey)
     : assignments
 
+  const summaryRows = []
   targetAssignments.forEach((assignment) => {
     const key = `${assignment.section}::${assignment.subjectCode}`
     const students = rosters[key] ?? []
     students.forEach((student) => {
       const att = student.attendance ?? { present: 0, absent: 0, total: 0, exempt: 0 }
       const pct = att.total > 0 ? Number(((att.present / att.total) * 100).toFixed(2)) : 0
+<<<<<<< HEAD
       addSanitizedRow(summarySheet, {
+=======
+      summaryRows.push({
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
         rollNumber: student.rollNumber,
         fullName: student.fullName,
         section: assignment.section,
         subjectCode: assignment.subjectCode,
         subjectName: assignment.subjectName,
         type: assignment.type,
-        present: att.present ?? 0,
-        absent: att.absent ?? 0,
+        present: att.present,
+        absent: att.absent,
         exempt: att.exempt ?? 0,
-        total: att.total ?? 0,
+        total: att.total,
         percentage: `${pct}%`,
       })
     })
   })
-  styleHeaderRow(summarySheet, '702438')
 
-  // Sheet 2: Session-wise Attendance Records
-  const sessionSheet = workbook.addWorksheet('Session Records')
-  sessionSheet.columns = [
-    { header: 'Date', key: 'date', width: 14 },
-    { header: 'Time Slot', key: 'timeSlot', width: 18 },
-    { header: 'Section', key: 'section', width: 12 },
-    { header: 'Subject Code', key: 'subjectCode', width: 14 },
-    { header: 'Subject Name', key: 'subjectName', width: 32 },
-    { header: 'Roll Number', key: 'rollNumber', width: 18 },
-    { header: 'Student Name', key: 'fullName', width: 24 },
-    { header: 'Marked Status', key: 'status', width: 14 },
-    { header: 'Locked At', key: 'lockedAt', width: 24 },
-  ]
-
-  const assignmentMap = new Map(assignments.map((a) => [`${a.section}::${a.subjectCode}`, a]))
-
+  const sessionRows = []
   Object.entries(lockedAttendanceSessions).forEach(([sessionKey, session]) => {
+<<<<<<< HEAD
     const [section, subjectCode, date, timeSlot] = sessionKey.split('::')
     const classKey = `${section}::${subjectCode}`
     if (activeClassKey && classKey !== activeClassKey) return
@@ -137,49 +129,102 @@ export async function exportAttendanceWorkbook({
         section,
         subjectCode,
         subjectName: assignment?.subjectName || subjectCode,
+=======
+    const [datePart, slotPart, subjectPart, sectionPart] = sessionKey.split('::')
+    Object.entries(session?.records ?? {}).forEach(([rollNumber, status]) => {
+      sessionRows.push({
+        date: session?.date || datePart || '-',
+        timeSlot: session?.timeSlot || slotPart || '-',
+        section: session?.section || sectionPart || '-',
+        subjectCode: session?.subjectCode || subjectPart || '-',
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
         rollNumber,
-        fullName: studentNameMap.get(rollNumber) || rollNumber,
         status,
+<<<<<<< HEAD
         lockedAt: session.lockedAt ? new Date(session.lockedAt).toLocaleString() : '—',
+=======
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
       })
     })
   })
-  styleHeaderRow(sessionSheet, '172D4A')
 
-  const buffer = await workbook.xlsx.writeBuffer()
+  const summaryCsv = buildCsvSection(
+    'Attendance Summary',
+    [
+      { header: 'Roll Number', key: 'rollNumber' },
+      { header: 'Student Name', key: 'fullName' },
+      { header: 'Section', key: 'section' },
+      { header: 'Subject Code', key: 'subjectCode' },
+      { header: 'Subject Name', key: 'subjectName' },
+      { header: 'Type', key: 'type' },
+      { header: 'Present', key: 'present' },
+      { header: 'Absent', key: 'absent' },
+      { header: 'Exempt', key: 'exempt' },
+      { header: 'Total Conducted', key: 'total' },
+      { header: 'Attendance %', key: 'percentage' },
+    ],
+    summaryRows
+  )
+
+  const sessionCsv = buildCsvSection(
+    'Session Records',
+    [
+      { header: 'Date', key: 'date' },
+      { header: 'Time Slot', key: 'timeSlot' },
+      { header: 'Section', key: 'section' },
+      { header: 'Subject Code', key: 'subjectCode' },
+      { header: 'Roll Number', key: 'rollNumber' },
+      { header: 'Status', key: 'status' },
+    ],
+    sessionRows
+  )
+
   const stamp = new Date().toISOString().slice(0, 10)
   const suffix = activeClassKey ? `_${activeClassKey.replace('::', '_')}` : '_All_Classes'
-  triggerWorkbookDownload(buffer, `ABES_Attendance${suffix}_${stamp}.xlsx`)
+  triggerCsvDownload(`${summaryCsv}\r\n\r\n${sessionCsv}`, `ABES_Attendance${suffix}_${stamp}.csv`)
 }
 
-/**
- * Exports Assignment & Evaluation records as a genuine `.xlsx` workbook.
- * Dynamically imports `exceljs` only when triggered.
- */
 export async function exportAssignmentsWorkbook({ rows = [], filterLabel = 'Filtered' }) {
-  const ExcelJS = (await import('exceljs')).default
-  const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'ABES Engineering College ERP'
-  workbook.created = new Date()
+  const mapped = rows.map((row) => ({
+    assignmentTitle: row.assignmentTitle,
+    section: row.section,
+    subjectCode: row.subjectCode,
+    subjectName: row.subjectName,
+    rollNumber: row.rollNumber,
+    studentName: row.studentName,
+    status: row.status,
+    submittedAt: row.submittedAt ? new Date(row.submittedAt).toLocaleString() : '-',
+    isLate: row.isLate ? 'Yes' : 'No',
+    obtainedMarks:
+      row.obtainedMarks !== null && row.obtainedMarks !== undefined ? row.obtainedMarks : '-',
+    maxMarks: row.maxMarks,
+    grade: row.grade || '-',
+    evaluationPublished: row.evaluationPublished ? 'Published' : 'Unpublished',
+    feedback: row.feedback || '-',
+  }))
 
-  const sheet = workbook.addWorksheet('Assignment Submissions')
-  sheet.columns = [
-    { header: 'Assignment Title', key: 'assignmentTitle', width: 30 },
-    { header: 'Section', key: 'section', width: 12 },
-    { header: 'Subject Code', key: 'subjectCode', width: 14 },
-    { header: 'Subject Name', key: 'subjectName', width: 30 },
-    { header: 'Roll Number', key: 'rollNumber', width: 18 },
-    { header: 'Student Name', key: 'studentName', width: 22 },
-    { header: 'Submission Status', key: 'status', width: 18 },
-    { header: 'Submitted At', key: 'submittedAt', width: 22 },
-    { header: 'Late Submission', key: 'isLate', width: 16 },
-    { header: 'Obtained Marks', key: 'obtainedMarks', width: 15 },
-    { header: 'Max Marks', key: 'maxMarks', width: 12 },
-    { header: 'Grade', key: 'grade', width: 10 },
-    { header: 'Evaluation Published', key: 'evaluationPublished', width: 20 },
-    { header: 'Teacher Feedback', key: 'feedback', width: 34 },
-  ]
+  const csv = buildCsvSection(
+    'Assignment Submissions',
+    [
+      { header: 'Assignment Title', key: 'assignmentTitle' },
+      { header: 'Section', key: 'section' },
+      { header: 'Subject Code', key: 'subjectCode' },
+      { header: 'Subject Name', key: 'subjectName' },
+      { header: 'Roll Number', key: 'rollNumber' },
+      { header: 'Student Name', key: 'studentName' },
+      { header: 'Submission Status', key: 'status' },
+      { header: 'Submitted At', key: 'submittedAt' },
+      { header: 'Late Submission', key: 'isLate' },
+      { header: 'Obtained Marks', key: 'obtainedMarks' },
+      { header: 'Max Marks', key: 'maxMarks' },
+      { header: 'Grade', key: 'grade' },
+      { header: 'Evaluation Published', key: 'evaluationPublished' },
+      { header: 'Teacher Feedback', key: 'feedback' },
+    ],
+    mapped
+  )
 
+<<<<<<< HEAD
   rows.forEach((row) => {
     addSanitizedRow(sheet, {
       assignmentTitle: row.assignmentTitle,
@@ -203,39 +248,53 @@ export async function exportAssignmentsWorkbook({ rows = [], filterLabel = 'Filt
   styleHeaderRow(sheet, '702438')
 
   const buffer = await workbook.xlsx.writeBuffer()
+=======
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
   const stamp = new Date().toISOString().slice(0, 10)
   const safeLabel = filterLabel.replace(/[^a-zA-Z0-9_-]+/g, '_')
-  triggerWorkbookDownload(buffer, `ABES_Assignments_${safeLabel}_${stamp}.xlsx`)
+  triggerCsvDownload(csv, `ABES_Assignments_${safeLabel}_${stamp}.csv`)
 }
 
-/**
- * Exports Admin Student Master List as a genuine `.xlsx` workbook.
- * Dynamically imports `exceljs` only when triggered.
- */
 export async function exportAdminStudentsWorkbook({ rows = [], filterLabel = 'All' }) {
-  const ExcelJS = (await import('exceljs')).default
-  const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'ABES Engineering College ERP'
-  workbook.created = new Date()
+  const mapped = rows.map((row) => ({
+    rollNumber: row.rollNumber,
+    admissionNo: row.admissionNo,
+    fullName: row.fullName,
+    email: row.email,
+    phone: row.phone || '-',
+    departmentCode: row.departmentCode,
+    branchCode: row.branchCode,
+    sessionName: row.sessionName,
+    academicYear: `Year ${row.academicYear}`,
+    semester: `Sem ${row.semester}`,
+    sectionCode: row.sectionCode,
+    groupName: row.groupName || '-',
+    enrolledSubjects: row.enrolledSubjects || '-',
+    status: row.isActive ? 'Active' : 'Inactive',
+  }))
 
-  const sheet = workbook.addWorksheet('Student Master List')
-  sheet.columns = [
-    { header: 'Roll Number', key: 'rollNumber', width: 18 },
-    { header: 'Admission No', key: 'admissionNo', width: 18 },
-    { header: 'Full Name', key: 'fullName', width: 24 },
-    { header: 'Email', key: 'email', width: 28 },
-    { header: 'Phone', key: 'phone', width: 16 },
-    { header: 'Department', key: 'departmentCode', width: 14 },
-    { header: 'Branch', key: 'branchCode', width: 16 },
-    { header: 'Session', key: 'sessionName', width: 18 },
-    { header: 'Year', key: 'academicYear', width: 10 },
-    { header: 'Semester', key: 'semester', width: 10 },
-    { header: 'Class / Section', key: 'sectionCode', width: 16 },
-    { header: 'Group', key: 'groupName', width: 10 },
-    { header: 'Enrolled Subjects', key: 'enrolledSubjects', width: 28 },
-    { header: 'Status', key: 'status', width: 12 },
-  ]
+  const csv = buildCsvSection(
+    'Student Master List',
+    [
+      { header: 'Roll Number', key: 'rollNumber' },
+      { header: 'Admission No', key: 'admissionNo' },
+      { header: 'Full Name', key: 'fullName' },
+      { header: 'Email', key: 'email' },
+      { header: 'Phone', key: 'phone' },
+      { header: 'Department', key: 'departmentCode' },
+      { header: 'Branch', key: 'branchCode' },
+      { header: 'Session', key: 'sessionName' },
+      { header: 'Year', key: 'academicYear' },
+      { header: 'Semester', key: 'semester' },
+      { header: 'Class / Section', key: 'sectionCode' },
+      { header: 'Group', key: 'groupName' },
+      { header: 'Enrolled Subjects', key: 'enrolledSubjects' },
+      { header: 'Status', key: 'status' },
+    ],
+    mapped
+  )
 
+<<<<<<< HEAD
   rows.forEach((row) => {
     addSanitizedRow(sheet, {
       rollNumber: row.rollNumber,
@@ -258,24 +317,36 @@ export async function exportAdminStudentsWorkbook({ rows = [], filterLabel = 'Al
   styleHeaderRow(sheet, '702438')
 
   const buffer = await workbook.xlsx.writeBuffer()
+=======
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
   const stamp = new Date().toISOString().slice(0, 10)
   const safeLabel = filterLabel.replace(/[^a-zA-Z0-9_-]+/g, '_')
-  triggerWorkbookDownload(buffer, `ABES_Admin_Students_${safeLabel}_${stamp}.xlsx`)
+  triggerCsvDownload(csv, `ABES_Admin_Students_${safeLabel}_${stamp}.csv`)
 }
 
-/**
- * Exports Admin Attendance Records + Audited Correction History as a `.xlsx` workbook.
- */
 export async function exportAdminAttendanceWorkbook({
   records = [],
   corrections = [],
   filterLabel = 'All',
 }) {
-  const ExcelJS = (await import('exceljs')).default
-  const workbook = new ExcelJS.Workbook()
-  workbook.creator = 'ABES Engineering College ERP'
-  workbook.created = new Date()
+  const recCsv = buildCsvSection(
+    'Attendance Records',
+    [
+      { header: 'Date', key: 'attendanceDate' },
+      { header: 'Roll Number', key: 'rollNumber' },
+      { header: 'Student Name', key: 'studentName' },
+      { header: 'Department', key: 'departmentCode' },
+      { header: 'Class / Section', key: 'classLabel' },
+      { header: 'Group', key: 'groupLabel' },
+      { header: 'Subject', key: 'subjectLabel' },
+      { header: 'Faculty', key: 'facultyName' },
+      { header: 'Status', key: 'status' },
+      { header: 'Marked At', key: 'markedAt' },
+    ],
+    records
+  )
 
+<<<<<<< HEAD
   const recSheet = workbook.addWorksheet('Attendance Records')
   recSheet.columns = [
     { header: 'Date', key: 'attendanceDate', width: 14 },
@@ -309,14 +380,33 @@ export async function exportAdminAttendanceWorkbook({
   styleHeaderRow(corrSheet, '172D4A')
 
   const buffer = await workbook.xlsx.writeBuffer()
+=======
+  const corrCsv = buildCsvSection(
+    'Correction History',
+    [
+      { header: 'Corrected At', key: 'correctedAt' },
+      { header: 'Attendance Date', key: 'attendanceDate' },
+      { header: 'Roll Number', key: 'rollNumber' },
+      { header: 'Student Name', key: 'studentName' },
+      { header: 'Class', key: 'classLabel' },
+      { header: 'Subject', key: 'subjectLabel' },
+      { header: 'Previous', key: 'previousStatus' },
+      { header: 'Corrected', key: 'correctedStatus' },
+      { header: 'Reason', key: 'reason' },
+      { header: 'Corrected By', key: 'correctedBy' },
+    ],
+    corrections
+  )
+
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
   const stamp = new Date().toISOString().slice(0, 10)
   const safeLabel = filterLabel.replace(/[^a-zA-Z0-9_-]+/g, '_')
-  triggerWorkbookDownload(buffer, `ABES_Admin_Attendance_${safeLabel}_${stamp}.xlsx`)
+  triggerCsvDownload(
+    `${recCsv}\r\n\r\n${corrCsv}`,
+    `ABES_Admin_Attendance_${safeLabel}_${stamp}.csv`
+  )
 }
 
-/**
- * Exports any scoped Admin Report dataset as a genuine `.xlsx` workbook.
- */
 export async function exportAdminReportWorkbook({
   reportType = 'Report',
   sheetName = 'Report',
@@ -324,6 +414,7 @@ export async function exportAdminReportWorkbook({
   rows = [],
   filterLabel = 'All',
 }) {
+<<<<<<< HEAD
   const ExcelJS = (await import('exceljs')).default
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'ABES Engineering College ERP'
@@ -338,8 +429,11 @@ export async function exportAdminReportWorkbook({
   styleHeaderRow(sheet, '702438')
 
   const buffer = await workbook.xlsx.writeBuffer()
+=======
+  const csv = buildCsvSection(sheetName.slice(0, 31), columns, rows)
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
   const stamp = new Date().toISOString().slice(0, 10)
   const safeType = reportType.replace(/[^a-zA-Z0-9_-]+/g, '_')
   const safeLabel = filterLabel.replace(/[^a-zA-Z0-9_-]+/g, '_')
-  triggerWorkbookDownload(buffer, `ABES_Admin_${safeType}_${safeLabel}_${stamp}.xlsx`)
+  triggerCsvDownload(csv, `ABES_Admin_${safeType}_${safeLabel}_${stamp}.csv`)
 }

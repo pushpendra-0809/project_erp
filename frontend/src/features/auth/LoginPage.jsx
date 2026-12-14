@@ -1,19 +1,68 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+<<<<<<< HEAD
 import { getAuthorizedRedirect } from './authRoutes'
 import { useAuth } from './useAuth'
 
+=======
+import { Eye, EyeOff } from 'lucide-react'
+import { setDevAdminPreviewRole } from '../../services/adminService'
+import { useAuth } from './useAuth'
+
+const ROLE_HOME_ROUTES = {
+  ADMIN: '/admin',
+  SUPER_ADMIN: '/admin',
+  DEPARTMENT_ADMIN: '/admin',
+  FACULTY: '/faculty',
+  STUDENT: '/student',
+}
+
+function getAuthorizedRedirect(role, fromPath) {
+  const defaultRoute = ROLE_HOME_ROUTES[role] || null
+  if (!defaultRoute) {
+    return null
+  }
+  if (!fromPath || typeof fromPath !== 'string') {
+    return defaultRoute
+  }
+  if (
+    (role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'DEPARTMENT_ADMIN') &&
+    fromPath.startsWith('/admin')
+  ) {
+    return fromPath
+  }
+  if (role === 'FACULTY' && fromPath.startsWith('/faculty')) {
+    return fromPath
+  }
+  if (role === 'STUDENT' && fromPath.startsWith('/student')) {
+    return fromPath
+  }
+  return defaultRoute
+}
+
+>>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export default function LoginPage() {
   const { user, loading, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showForgotHelp, setShowForgotHelp] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const existingUserTarget =
-    !loading && user ? getAuthorizedRedirect(user.role, location.state?.from?.pathname) : null
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-abes-bg text-sm text-abes-muted">
+        Verifying session...
+      </div>
+    )
+  }
+
+  const existingUserTarget = user
+    ? getAuthorizedRedirect(user.role, location.state?.from?.pathname)
+    : null
   if (existingUserTarget) {
     return <Navigate to={existingUserTarget} replace />
   }
@@ -21,9 +70,14 @@ export default function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !password) {
+      setError('Please enter your institutional email and password.')
+      return
+    }
     setSubmitting(true)
     try {
-      const loggedInUser = await login(email, password)
+      const loggedInUser = await login(trimmedEmail, password)
       const target = getAuthorizedRedirect(loggedInUser?.role, location.state?.from?.pathname)
       if (target) {
         navigate(target, { replace: true })
@@ -33,30 +87,42 @@ export default function LoginPage() {
         )
       }
     } catch (err) {
-      const apiMsg = err?.response?.data?.message
-      setError(
-        Array.isArray(apiMsg)
-          ? apiMsg.join(', ')
-          : apiMsg || 'Sign in failed. Please check your credentials.'
-      )
+      if (!err?.response) {
+        setError('Unable to reach the authentication server. Please check your connection.')
+      } else {
+        const apiMsg = err.response.data?.message
+        setError(
+          Array.isArray(apiMsg)
+            ? apiMsg.join(', ')
+            : apiMsg || 'Sign in failed. Please check your credentials.'
+        )
+      }
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-abes-bg p-6 text-abes-text">
-      <div className="w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface p-8 shadow-xs">
-        <div className="mb-6">
-          <p className="text-xs font-semibold tracking-wider text-abes-maroon uppercase">
-            ABES Engineering College
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-abes-navy">College ERP Sign In</h1>
-          <p className="mt-1 text-sm text-abes-muted">
-            Sign in with your institutional account to access your portal.
-          </p>
-        </div>
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-abes-bg p-6 text-abes-text">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 scale-105 bg-cover bg-center blur-[5px]"
+        style={{ backgroundImage: "url('/images/abes-campus.jpg')" }}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-abes-bg/60" />
 
+      <div className="relative z-10 mb-6 flex flex-col items-center text-center">
+        <img
+          src="/logo/abes-logo.png"
+          alt="ABES Engineering College Logo"
+          className="h-24 w-24 rounded-2xl object-contain drop-shadow-sm"
+        />
+        <h1 className="mt-3 text-xl font-bold tracking-tight text-abes-navy sm:text-2xl">
+          ABES Engineering College
+        </h1>
+      </div>
+
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface/95 p-7 shadow-lg backdrop-blur-md sm:p-8">
         {error && (
           <div
             role="alert"
@@ -78,8 +144,8 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@abes.ac.in"
-              className="mt-1.5 w-full rounded-xl border border-abes-border bg-abes-bg px-3.5 py-2.5 text-sm text-abes-text placeholder:text-abes-muted focus:border-abes-navy focus:outline-none"
+              placeholder="name@abes.ac.in"
+              className="mt-1.5 w-full rounded-md border border-abes-border bg-abes-bg px-3.5 py-2.5 text-sm text-abes-text placeholder:text-abes-muted focus:border-abes-maroon focus:outline-none"
             />
           </div>
 
@@ -90,45 +156,99 @@ export default function LoginPage() {
             >
               Password
             </label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="mt-1.5 w-full rounded-xl border border-abes-border bg-abes-bg px-3.5 py-2.5 text-sm text-abes-text placeholder:text-abes-muted focus:border-abes-navy focus:outline-none"
-            />
+            <div className="relative mt-1.5">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={8}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full rounded-md border border-abes-border bg-abes-bg py-2.5 pr-11 pl-3.5 text-sm text-abes-text placeholder:text-abes-muted focus:border-abes-maroon focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute inset-y-0 right-2 inline-flex items-center px-1.5 text-abes-muted hover:text-abes-navy"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowForgotHelp((prev) => !prev)}
+              className="text-xs font-semibold text-abes-maroon hover:underline"
+            >
+              Forgot password?
+            </button>
+          </div>
+
+          {showForgotHelp && (
+            <div className="rounded-md border border-abes-border bg-abes-bg px-3.5 py-2.5 text-xs text-abes-muted">
+              Please contact the ABES ERP Cell or your Department Administrator to reset your
+              institutional password.
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-abes-maroon px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="w-full rounded-md bg-abes-maroon px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+      </div>
 
-        {import.meta.env.DEV && (
-          <div className="mt-6 rounded-xl border border-abes-border bg-abes-bg p-3.5 text-xs text-abes-muted">
-            <p className="font-semibold text-abes-navy">Dev Demo Credentials</p>
-            <p className="mt-1">Student: student@abes.ac.in / CollegeERP@2026</p>
+      {import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true' && !user && (
+        <div className="relative z-10 mt-4 w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface/90 p-4 shadow-xs backdrop-blur-sm">
+          <p className="text-center text-[11px] font-semibold tracking-wide text-abes-muted uppercase">
+            DEV Mode Preview (No Backend Auth)
+          </p>
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => {
-                setEmail('student@abes.ac.in')
-                setPassword('CollegeERP@2026')
-              }}
-              className="mt-2 text-xs font-semibold text-abes-maroon hover:underline"
+              onClick={() => navigate('/student', { replace: true })}
+              className="rounded-md border border-abes-border bg-abes-bg px-3 py-1.5 text-xs font-medium text-abes-navy transition-colors hover:border-abes-maroon hover:text-abes-maroon"
             >
-              Fill Student Demo
+              Student Portal
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/faculty', { replace: true })}
+              className="rounded-md border border-abes-border bg-abes-bg px-3 py-1.5 text-xs font-medium text-abes-navy transition-colors hover:border-abes-maroon hover:text-abes-maroon"
+            >
+              Teacher Portal
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await setDevAdminPreviewRole('SUPER_ADMIN')
+                navigate('/admin', { replace: true })
+              }}
+              className="rounded-md border border-abes-border bg-abes-bg px-3 py-1.5 text-xs font-medium text-abes-navy transition-colors hover:border-abes-maroon hover:text-abes-maroon"
+            >
+              Super Admin Portal
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await setDevAdminPreviewRole('DEPARTMENT_ADMIN')
+                navigate('/admin', { replace: true })
+              }}
+              className="rounded-md border border-abes-border bg-abes-bg px-3 py-1.5 text-xs font-medium text-abes-navy transition-colors hover:border-abes-maroon hover:text-abes-maroon"
+            >
+              Department Admin (CSE)
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

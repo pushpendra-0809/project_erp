@@ -5,6 +5,7 @@ export interface SessionUser {
   userId: string;
   email: string;
   role: Role;
+  departmentScope?: string | null;
 }
 
 export const CurrentUser = createParamDecorator(
