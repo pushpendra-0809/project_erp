@@ -5,10 +5,25 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveSessionAttendanceDto } from './dto/save-session-attendance.dto';
 import { UpdateAttendanceDto } from './dto/update-attendance.dto';
 import { UpdateMarksDto } from './dto/update-marks.dto';
+
+function isValidIsoCalendarDate(dateStr: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
 
 @Injectable()
 export class FacultyService {
@@ -232,7 +247,10 @@ export class FacultyService {
     dto: UpdateMarksDto,
     ipAddress?: string,
   ) {
-    if (dto.obtained > dto.max) {
+    if (dto.obtained < 0) {
+      throw new BadRequestException('obtained marks cannot be negative');
+    }
+    if (dto.max !== undefined && dto.obtained > dto.max) {
       throw new BadRequestException('obtained marks cannot exceed max marks');
     }
 
@@ -268,14 +286,35 @@ export class FacultyService {
         );
       }
 
+      if (!semesterResult.isCurrent) {
+        throw new BadRequestException(
+          `Cannot modify marks for completed semester (${dto.semester})`,
+        );
+      }
+
       const existingSubjectResult = semesterResult.subjects.find(
         (s) => s.code === subject.code,
       );
 
+      // Always derive maximum marks from authoritative DB records; never trust client-supplied max.
+      const authoritativeMax =
+        existingSubjectResult?.max ?? semesterResult.maxMarksPerSubject;
+      if (!authoritativeMax || authoritativeMax <= 0) {
+        throw new BadRequestException(
+          'Authoritative maximum marks are not configured for this assessment',
+        );
+      }
+
+      if (dto.obtained > authoritativeMax) {
+        throw new BadRequestException(
+          `obtained marks cannot exceed authoritative max marks (${authoritativeMax})`,
+        );
+      }
+
       const saved = existingSubjectResult
         ? await tx.subjectResult.update({
             where: { id: existingSubjectResult.id },
-            data: { obtained: dto.obtained, max: dto.max },
+            data: { obtained: dto.obtained, max: authoritativeMax },
           })
         : await tx.subjectResult.create({
             data: {
@@ -283,7 +322,7 @@ export class FacultyService {
               code: subject.code,
               name: subject.name,
               obtained: dto.obtained,
-              max: dto.max,
+              max: authoritativeMax,
             },
           });
 
@@ -301,7 +340,7 @@ export class FacultyService {
             subjectCode: subject.code,
             previousObtained: existingSubjectResult?.obtained ?? null,
             nextObtained: saved.obtained,
-            max: saved.max,
+            max: authoritativeMax,
           },
         },
       });
@@ -315,7 +354,7 @@ export class FacultyService {
             semester: dto.semester,
             subjectCode: subject.code,
             obtained: saved.obtained,
-            max: saved.max,
+            max: authoritativeMax,
           },
         },
       });
@@ -395,13 +434,24 @@ export class FacultyService {
     dto: SaveSessionAttendanceDto,
     ipAddress?: string,
   ) {
-    const { subject } = await this.verifyAssignment(
+    if (!isValidIsoCalendarDate(dto.date)) {
+      throw new BadRequestException('Invalid calendar date; expected YYYY-MM-DD');
+    }
+
+    const rollNumbers = dto.records.map((r) => r.studentRollNumber);
+    const uniqueRolls = new Set(rollNumbers);
+    if (uniqueRolls.size !== rollNumbers.length) {
+      throw new BadRequestException(
+        'Duplicate student roll numbers are not allowed in a single session submission',
+      );
+    }
+
+    const { faculty, subject } = await this.verifyAssignment(
       userId,
       dto.section,
       dto.subjectCode,
     );
 
-    const rollNumbers = dto.records.map((r) => r.studentRollNumber);
     const students = await this.prisma.studentProfile.findMany({
       where: {
         rollNumber: { in: rollNumbers },
@@ -409,113 +459,139 @@ export class FacultyService {
       },
     });
     const studentByRoll = new Map(students.map((s) => [s.rollNumber, s]));
-    if (studentByRoll.size !== new Set(rollNumbers).size) {
+    if (studentByRoll.size !== uniqueRolls.size) {
       throw new ForbiddenException(
         'One or more students do not belong to the assigned section',
       );
     }
 
-    const sessionKey =
-      dto.date && dto.timeSlot
-        ? `${dto.section}:${subject.code}:${dto.date}:${dto.timeSlot}`
-        : null;
+    const sessionKey = `${dto.section}:${subject.code}:${dto.date}:${dto.timeSlot}`;
 
-    return this.prisma.$transaction(async (tx) => {
-      if (sessionKey) {
-        // Serialize concurrent submissions for the exact same (section, subject, date, timeSlot)
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // Serialize concurrent submissions and enforce DB unique constraint on (section, subjectId, sessionDate, timeSlot).
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${sessionKey}))`;
-        const duplicate = await tx.auditLog.findFirst({
+
+        const existingSession = await tx.attendanceSession.findUnique({
           where: {
-            action: 'FACULTY_SESSION_ATTENDANCE_SAVE',
-            resourceId: `${dto.section}:${subject.code}`,
-            metadata: { path: ['sessionKey'], equals: sessionKey },
+            section_subjectId_sessionDate_timeSlot: {
+              section: dto.section,
+              subjectId: subject.id,
+              sessionDate: dto.date,
+              timeSlot: dto.timeSlot,
+            },
           },
           select: { id: true },
         });
-        if (duplicate) {
+        if (existingSession) {
           throw new ConflictException(
             `Attendance for ${dto.section} ${subject.code} (${dto.date} ${dto.timeSlot}) has already been recorded`,
           );
         }
-      }
 
-      const updatedRecords = [];
-      for (const rec of dto.records) {
-        const student = studentByRoll.get(rec.studentRollNumber)!;
-        const existing = await tx.attendanceSummary.findUnique({
-          where: {
-            studentId_subjectId: {
-              studentId: student.id,
-              subjectId: subject.id,
-            },
-          },
-        });
-        const total = (existing?.total ?? 0) + 1;
-        const present =
-          (existing?.present ?? 0) + (rec.status === 'PRESENT' ? 1 : 0);
-        const absent =
-          (existing?.absent ?? 0) + (rec.status === 'ABSENT' ? 1 : 0);
-
-        const saved = await tx.attendanceSummary.upsert({
-          where: {
-            studentId_subjectId: {
-              studentId: student.id,
-              subjectId: subject.id,
-            },
-          },
-          update: { total, present, absent, verified: true },
-          create: {
-            studentId: student.id,
+        const sessionRecord = await tx.attendanceSession.create({
+          data: {
+            section: dto.section,
             subjectId: subject.id,
-            total,
-            present,
-            absent,
-            verified: true,
+            facultyId: faculty.id,
+            sessionDate: dto.date,
+            timeSlot: dto.timeSlot,
+            recordCount: dto.records.length,
           },
         });
-        updatedRecords.push({
-          rollNumber: student.rollNumber,
-          total: saved.total,
-          present: saved.present,
-          absent: saved.absent,
+
+        const updatedRecords = [];
+        for (const rec of dto.records) {
+          const student = studentByRoll.get(rec.studentRollNumber)!;
+          const existing = await tx.attendanceSummary.findUnique({
+            where: {
+              studentId_subjectId: {
+                studentId: student.id,
+                subjectId: subject.id,
+              },
+            },
+          });
+          const total = (existing?.total ?? 0) + 1;
+          const present =
+            (existing?.present ?? 0) + (rec.status === 'PRESENT' ? 1 : 0);
+          const absent =
+            (existing?.absent ?? 0) + (rec.status === 'ABSENT' ? 1 : 0);
+
+          const saved = await tx.attendanceSummary.upsert({
+            where: {
+              studentId_subjectId: {
+                studentId: student.id,
+                subjectId: subject.id,
+              },
+            },
+            update: { total, present, absent, verified: true },
+            create: {
+              studentId: student.id,
+              subjectId: subject.id,
+              total,
+              present,
+              absent,
+              verified: true,
+            },
+          });
+          updatedRecords.push({
+            rollNumber: student.rollNumber,
+            total: saved.total,
+            present: saved.present,
+            absent: saved.absent,
+          });
+        }
+
+        await tx.auditLog.create({
+          data: {
+            actorUserId: userId,
+            action: 'FACULTY_SESSION_ATTENDANCE_SAVE',
+            resource: 'AttendanceSession',
+            resourceId: sessionRecord.id,
+            ipAddress,
+            metadata: {
+              section: dto.section,
+              subjectCode: subject.code,
+              date: dto.date,
+              timeSlot: dto.timeSlot,
+              sessionKey,
+              count: updatedRecords.length,
+            },
+          },
         });
+
+        await tx.outboxEvent.create({
+          data: {
+            eventType: 'ATTENDANCE_SESSION_SAVED',
+            payload: {
+              sessionId: sessionRecord.id,
+              section: dto.section,
+              subjectCode: subject.code,
+              date: dto.date,
+              timeSlot: dto.timeSlot,
+              count: updatedRecords.length,
+            },
+          },
+        });
+
+        return {
+          sessionId: sessionRecord.id,
+          section: dto.section,
+          subjectCode: subject.code,
+          updatedCount: updatedRecords.length,
+          records: updatedRecords,
+        };
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          `Attendance for ${dto.section} ${subject.code} (${dto.date} ${dto.timeSlot}) has already been recorded`,
+        );
       }
-
-      await tx.auditLog.create({
-        data: {
-          actorUserId: userId,
-          action: 'FACULTY_SESSION_ATTENDANCE_SAVE',
-          resource: 'AttendanceSummary',
-          resourceId: `${dto.section}:${subject.code}`,
-          ipAddress,
-          metadata: {
-            section: dto.section,
-            subjectCode: subject.code,
-            date: dto.date ?? null,
-            timeSlot: dto.timeSlot ?? null,
-            sessionKey,
-            count: updatedRecords.length,
-          },
-        },
-      });
-
-      await tx.outboxEvent.create({
-        data: {
-          eventType: 'ATTENDANCE_SESSION_SAVED',
-          payload: {
-            section: dto.section,
-            subjectCode: subject.code,
-            count: updatedRecords.length,
-          },
-        },
-      });
-
-      return {
-        section: dto.section,
-        subjectCode: subject.code,
-        updatedCount: updatedRecords.length,
-        records: updatedRecords,
-      };
-    });
+      throw err;
+    }
   }
 }

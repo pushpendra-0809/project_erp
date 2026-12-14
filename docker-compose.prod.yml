@@ -88,6 +88,10 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
       SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-86400}
       COOKIE_NAME: ${COOKIE_NAME:-erp.sid}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      ASSIGNMENT_STORAGE_DIR: /app/storage/assignments
+    volumes:
+      - assignment_uploads:/app/storage
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -147,6 +151,7 @@ services:
     restart: always
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/metrics.token:/etc/prometheus/metrics.token:ro
       - prom_data:/prometheus
     networks:
       - erp_internal
@@ -175,3 +180,4 @@ volumes:
   redisdata_prod:
   prom_data:
   grafana_data:
+  assignment_uploads:

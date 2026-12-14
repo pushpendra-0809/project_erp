@@ -33,6 +33,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         const body = res as Record<string, unknown>;
         message = (body.message as string | string[]) ?? exception.message;
         error = (body.error as string) ?? exception.name;
+        if (typeof body.retryAfterSeconds === 'number') {
+          response.setHeader('Retry-After', String(body.retryAfterSeconds));
+        }
       }
     } else {
       const errMessage =

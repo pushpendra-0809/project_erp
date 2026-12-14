@@ -9,6 +9,8 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { AdminService } from './admin.service';
 import { AssignFacultyDto } from './dto/assign-faculty.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { GetAuditLogsQueryDto } from './dto/get-audit-logs-query.dto';
+import { ListFacultyAssignmentsQueryDto } from './dto/list-faculty-assignments-query.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpsertTimetableDto } from './dto/upsert-timetable.dto';
@@ -19,16 +21,12 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   @Get('audit-logs')
-  getAuditLogs(
-    @Query('limit') limit?: string,
-    @Query('action') action?: string,
-    @Query('resource') resource?: string,
-  ) {
-    const parsed = limit ? Number.parseInt(limit, 10) : 50;
+  getAuditLogs(@Query() query: GetAuditLogsQueryDto) {
     return this.adminService.getAuditLogs(
-      Number.isNaN(parsed) ? 50 : parsed,
-      action,
-      resource,
+      query.limit ?? 50,
+      query.action,
+      query.resource,
+      query.page ?? 1,
     );
   }
 
@@ -38,8 +36,8 @@ export class AdminController {
   }
 
   @Get('faculty-assignments')
-  listFacultyAssignments(@Query('section') section?: string) {
-    return this.adminService.listFacultyAssignments(section);
+  listFacultyAssignments(@Query() query: ListFacultyAssignmentsQueryDto) {
+    return this.adminService.listFacultyAssignments(query.section);
   }
 
   @Post('users')

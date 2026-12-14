@@ -13,6 +13,7 @@ import { HealthModule } from './health/health.module';
 import { StudentModule } from './student/student.module';
 import { FacultyModule } from './faculty/faculty.module';
 import { AdminModule } from './admin/admin.module';
+import { AssignmentsModule } from './assignments/assignments.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { MetricsInterceptor } from './observability/metrics.interceptor';
 import { AuthGuard } from './common/guards/auth.guard';
@@ -53,6 +54,7 @@ import { RedisThrottlerStorage } from './common/throttling/redis-throttler.stora
     StudentModule,
     FacultyModule,
     AdminModule,
+    AssignmentsModule,
     ObservabilityModule,
   ],
   providers: [
@@ -60,9 +62,10 @@ import { RedisThrottlerStorage } from './common/throttling/redis-throttler.stora
       provide: APP_INTERCEPTOR,
       useClass: MetricsInterceptor,
     },
+    IdentityThrottlerGuard,
     {
       provide: APP_GUARD,
-      useClass: IdentityThrottlerGuard,
+      useExisting: IdentityThrottlerGuard,
     },
     {
       provide: APP_GUARD,

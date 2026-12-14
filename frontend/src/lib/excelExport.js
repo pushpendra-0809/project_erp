@@ -1,3 +1,7 @@
+import { addSanitizedRow, sanitizeSpreadsheetCell } from './spreadsheetSanitizer'
+
+export { sanitizeSpreadsheetCell }
+
 function triggerWorkbookDownload(buffer, fileName) {
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -16,6 +20,7 @@ function styleHeaderRow(worksheet, headerFillHex = '702438') {
   const headerRow = worksheet.getRow(1)
   headerRow.height = 24
   headerRow.eachCell((cell) => {
+    cell.value = sanitizeSpreadsheetCell(cell.value)
     cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 }
     cell.fill = {
       type: 'pattern',
@@ -81,7 +86,7 @@ export async function exportAttendanceWorkbook({
     students.forEach((student) => {
       const att = student.attendance ?? { present: 0, absent: 0, total: 0, exempt: 0 }
       const pct = att.total > 0 ? Number(((att.present / att.total) * 100).toFixed(2)) : 0
-      summarySheet.addRow({
+      addSanitizedRow(summarySheet, {
         rollNumber: student.rollNumber,
         fullName: student.fullName,
         section: assignment.section,
@@ -126,16 +131,16 @@ export async function exportAttendanceWorkbook({
     const studentNameMap = new Map(roster.map((s) => [s.rollNumber, s.fullName]))
 
     Object.entries(session.records ?? {}).forEach(([rollNumber, status]) => {
-      sessionSheet.addRow({
+      addSanitizedRow(sessionSheet, {
         date: session.date || date,
-        timeSlot: session.timeSlot || timeSlot || '-',
+        timeSlot: session.timeSlot || timeSlot || '—',
         section,
         subjectCode,
         subjectName: assignment?.subjectName || subjectCode,
         rollNumber,
         fullName: studentNameMap.get(rollNumber) || rollNumber,
         status,
-        lockedAt: session.lockedAt ? new Date(session.lockedAt).toLocaleString() : '-',
+        lockedAt: session.lockedAt ? new Date(session.lockedAt).toLocaleString() : '—',
       })
     })
   })
@@ -176,7 +181,7 @@ export async function exportAssignmentsWorkbook({ rows = [], filterLabel = 'Filt
   ]
 
   rows.forEach((row) => {
-    sheet.addRow({
+    addSanitizedRow(sheet, {
       assignmentTitle: row.assignmentTitle,
       section: row.section,
       subjectCode: row.subjectCode,
@@ -184,14 +189,14 @@ export async function exportAssignmentsWorkbook({ rows = [], filterLabel = 'Filt
       rollNumber: row.rollNumber,
       studentName: row.studentName,
       status: row.status,
-      submittedAt: row.submittedAt ? new Date(row.submittedAt).toLocaleString() : '-',
+      submittedAt: row.submittedAt ? new Date(row.submittedAt).toLocaleString() : '—',
       isLate: row.isLate ? 'Yes' : 'No',
       obtainedMarks:
-        row.obtainedMarks !== null && row.obtainedMarks !== undefined ? row.obtainedMarks : '-',
+        row.obtainedMarks !== null && row.obtainedMarks !== undefined ? row.obtainedMarks : '—',
       maxMarks: row.maxMarks,
-      grade: row.grade || '-',
+      grade: row.grade || '—',
       evaluationPublished: row.evaluationPublished ? 'Published' : 'Unpublished',
-      feedback: row.feedback || '-',
+      feedback: row.feedback || '—',
     })
   })
 
@@ -232,20 +237,20 @@ export async function exportAdminStudentsWorkbook({ rows = [], filterLabel = 'Al
   ]
 
   rows.forEach((row) => {
-    sheet.addRow({
+    addSanitizedRow(sheet, {
       rollNumber: row.rollNumber,
       admissionNo: row.admissionNo,
       fullName: row.fullName,
       email: row.email,
-      phone: row.phone || '-',
+      phone: row.phone || '—',
       departmentCode: row.departmentCode,
       branchCode: row.branchCode,
       sessionName: row.sessionName,
       academicYear: `Year ${row.academicYear}`,
       semester: `Sem ${row.semester}`,
       sectionCode: row.sectionCode,
-      groupName: row.groupName || '-',
-      enrolledSubjects: row.enrolledSubjects || '-',
+      groupName: row.groupName || '—',
+      enrolledSubjects: row.enrolledSubjects || '—',
       status: row.isActive ? 'Active' : 'Inactive',
     })
   })
@@ -284,7 +289,7 @@ export async function exportAdminAttendanceWorkbook({
     { header: 'Status', key: 'status', width: 12 },
     { header: 'Marked At', key: 'markedAt', width: 22 },
   ]
-  records.forEach((r) => recSheet.addRow(r))
+  records.forEach((r) => addSanitizedRow(recSheet, r))
   styleHeaderRow(recSheet, '702438')
 
   const corrSheet = workbook.addWorksheet('Correction History')
@@ -300,7 +305,7 @@ export async function exportAdminAttendanceWorkbook({
     { header: 'Reason', key: 'reason', width: 32 },
     { header: 'Corrected By', key: 'correctedBy', width: 24 },
   ]
-  corrections.forEach((c) => corrSheet.addRow(c))
+  corrections.forEach((c) => addSanitizedRow(corrSheet, c))
   styleHeaderRow(corrSheet, '172D4A')
 
   const buffer = await workbook.xlsx.writeBuffer()
@@ -325,8 +330,11 @@ export async function exportAdminReportWorkbook({
   workbook.created = new Date()
 
   const sheet = workbook.addWorksheet(sheetName.slice(0, 31))
-  sheet.columns = columns
-  rows.forEach((row) => sheet.addRow(row))
+  sheet.columns = columns.map((col) => ({
+    ...col,
+    header: sanitizeSpreadsheetCell(col.header),
+  }))
+  rows.forEach((row) => addSanitizedRow(sheet, row))
   styleHeaderRow(sheet, '702438')
 
   const buffer = await workbook.xlsx.writeBuffer()

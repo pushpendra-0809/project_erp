@@ -13,6 +13,10 @@ import StudentManagementPage from '../features/admin/pages/StudentManagementPage
 import SubjectManagementPage from '../features/admin/pages/SubjectManagementPage'
 import TimetableManagementPage from '../features/admin/pages/TimetableManagementPage'
 import UserManagementPage from '../features/admin/pages/UserManagementPage'
+import LoginPage from '../features/auth/LoginPage'
+import ProtectedRoute from '../features/auth/ProtectedRoute'
+import { ROLE_HOME_ROUTES } from '../features/auth/authRoutes'
+import { useAuth } from '../features/auth/useAuth'
 import FacultyDashboardPage from '../features/faculty/FacultyDashboardPage'
 import FacultyAssignmentsPage from '../features/faculty/pages/FacultyAssignmentsPage'
 import FacultyAttendancePage from '../features/faculty/pages/FacultyAttendancePage'
@@ -31,7 +35,32 @@ import AdminDashboardLayout from '../layouts/AdminDashboardLayout'
 import FacultyDashboardLayout from '../layouts/FacultyDashboardLayout'
 import StudentDashboardLayout from '../layouts/StudentDashboardLayout'
 
+function RootRedirect() {
+  const { user, loading } = useAuth()
+
+  if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
+    return <Navigate to="/student" replace />
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-abes-bg text-sm text-abes-muted">
+        Verifying session...
+      </div>
+    )
+  }
+
+  if (user && ROLE_HOME_ROUTES[user.role]) {
+    return <Navigate to={ROLE_HOME_ROUTES[user.role]} replace />
+  }
+
+  return <Navigate to="/login" replace />
+}
+
 function NotFoundPage() {
+  const { user } = useAuth()
+  const homePath = user && ROLE_HOME_ROUTES[user.role] ? ROLE_HOME_ROUTES[user.role] : '/login'
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-abes-bg p-6 text-abes-text">
       <div className="w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface p-8 text-center shadow-xs">
@@ -41,10 +70,10 @@ function NotFoundPage() {
           The requested route does not exist in the College ERP Portal.
         </p>
         <Link
-          to="/student"
+          to={homePath}
           className="mt-6 inline-flex items-center justify-center rounded-xl bg-abes-maroon px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
         >
-          Back to Overview
+          {user ? 'Back to Portal' : 'Go to Sign In'}
         </Link>
       </div>
     </div>
@@ -55,10 +84,17 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/student" replace />} />
-        <Route path="/login" element={<Navigate to="/student" replace />} />
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="/login" element={<LoginPage />} />
 
-        <Route path="/student" element={<StudentDashboardLayout />}>
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute allowedRoles={['STUDENT']}>
+              <StudentDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<StudentDashboardPage />} />
           <Route path="attendance" element={<StudentAttendancePage />} />
           <Route path="classes" element={<StudentClassesPage />} />
@@ -68,7 +104,14 @@ export default function AppRoutes() {
           <Route path="profile" element={<StudentProfilePage />} />
         </Route>
 
-        <Route path="/faculty" element={<FacultyDashboardLayout />}>
+        <Route
+          path="/faculty"
+          element={
+            <ProtectedRoute allowedRoles={['FACULTY']}>
+              <FacultyDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<FacultyDashboardPage />} />
           <Route path="classes" element={<FacultyClassesPage />} />
           <Route path="attendance" element={<FacultyAttendancePage />} />
@@ -78,7 +121,14 @@ export default function AppRoutes() {
           <Route path="profile" element={<FacultyProfilePage />} />
         </Route>
 
-        <Route path="/admin" element={<AdminDashboardLayout />}>
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<AdminDashboardPage />} />
           <Route path="students" element={<StudentManagementPage />} />
           <Route path="faculty" element={<FacultyManagementPage />} />

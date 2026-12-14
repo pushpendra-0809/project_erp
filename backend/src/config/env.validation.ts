@@ -11,6 +11,14 @@ export const envSchema = z.object({
     .min(32, 'SESSION_SECRET must be at least 32 characters long'),
   SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(86400),
   COOKIE_NAME: z.string().min(1).default('erp.sid'),
+  METRICS_TOKEN: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z
+      .string()
+      .min(32, 'METRICS_TOKEN must be at least 32 characters long')
+      .optional(),
+  ),
+  ASSIGNMENT_STORAGE_DIR: z.string().min(1).optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

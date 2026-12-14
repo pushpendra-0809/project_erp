@@ -25,8 +25,10 @@ export class AdminService {
     @Inject(REDIS_CLIENT) private readonly redis?: Redis,
   ) {}
 
-  async getAuditLogs(limit = 50, action?: string, resource?: string) {
+  async getAuditLogs(limit = 50, action?: string, resource?: string, page = 1) {
     const safeLimit = Math.min(Math.max(limit, 1), 200);
+    const safePage = Math.min(Math.max(page, 1), 1000);
+    const skip = (safePage - 1) * safeLimit;
     const where: Prisma.AuditLogWhereInput = {};
     if (action?.trim()) {
       where.action = action.trim().slice(0, 64);
@@ -37,6 +39,7 @@ export class AdminService {
 
     const logs = await this.prisma.auditLog.findMany({
       where,
+      skip,
       take: safeLimit,
       orderBy: { createdAt: 'desc' },
       include: {

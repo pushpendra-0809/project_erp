@@ -14,6 +14,7 @@ logs/
 *.log
 coverage/
 scripts/backups/
+storage/
 *.dump
 
 # OS & Editor

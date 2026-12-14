@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Environment variables
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -24,6 +29,6 @@ dist-ssr
 *.sw?
 
 # Local-only personal academic data
-# src/data/local/
-# *.local.json
-# *.local.js
+src/data/local/
+*.local.json
+*.local.js

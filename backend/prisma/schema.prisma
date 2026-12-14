@@ -50,8 +50,9 @@ model StudentProfile {
   updatedAt              DateTime @updatedAt
 
   user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  attendanceRecords AttendanceSummary[]
-  semesterResults   SemesterResult[]
+  attendanceRecords  AttendanceSummary[]
+  semesterResults    SemesterResult[]
+  assignmentSubmissions AssignmentSubmission[]
 
   @@index([section])
 }
@@ -65,8 +66,10 @@ model FacultyProfile {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  assignments FacultyAssignment[]
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignments        FacultyAssignment[]
+  attendanceSessions AttendanceSession[]
+  createdAssignments Assignment[]
 }
 
 model Subject {
@@ -79,6 +82,8 @@ model Subject {
   timetableSlots     TimetableSlot[]
   attendanceRecords  AttendanceSummary[]
   facultyAssignments FacultyAssignment[]
+  attendanceSessions AttendanceSession[]
+  assignments        Assignment[]
 }
 
 model FacultyAssignment {
@@ -126,6 +131,23 @@ model AttendanceSummary {
   subject Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([studentId, subjectId])
+}
+
+model AttendanceSession {
+  id          String   @id @default(cuid())
+  section     String
+  subjectId   String
+  facultyId   String
+  sessionDate String
+  timeSlot    String
+  recordCount Int
+  createdAt   DateTime @default(now())
+
+  subject Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  faculty FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+
+  @@unique([section, subjectId, sessionDate, timeSlot])
+  @@index([facultyId, createdAt])
 }
 
 model SemesterResult {
@@ -211,4 +233,106 @@ model OutboxEvent {
   processedAt DateTime?
 
   @@index([status, createdAt])
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+  LATE
+  EVALUATED
+}
+
+model AssignmentFile {
+  id               String   @id @default(cuid())
+  storageKey       String   @unique
+  originalName     String
+  mimeType         String
+  fileType         String
+  sizeBytes        Int
+  sha256           String
+  uploadedByUserId String
+  createdAt        DateTime @default(now())
+
+  assignmentAttachment Assignment?                  @relation("AssignmentAttachment")
+  currentSubmission    AssignmentSubmission?        @relation("CurrentSubmissionFile")
+  submissionVersion    AssignmentSubmissionVersion? @relation("VersionFile")
+
+  @@index([uploadedByUserId])
+}
+
+model Assignment {
+  id                     String           @id @default(cuid())
+  title                  String
+  description            String           @default("")
+  instructions           String           @default("")
+  section                String
+  group                  String           @default("All")
+  subjectId              String
+  facultyId              String
+  deadline               DateTime
+  maxMarks               Int
+  status                 AssignmentStatus @default(DRAFT)
+  allowResubmission      Boolean          @default(true)
+  allowLateSubmission    Boolean          @default(true)
+  evaluationsLocked      Boolean          @default(false)
+  evaluationsPublishedAt DateTime?
+  publishedAt            DateTime?
+  attachmentFileId       String?          @unique
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  subject        Subject                @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  faculty        FacultyProfile         @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  attachmentFile AssignmentFile?        @relation("AssignmentAttachment", fields: [attachmentFileId], references: [id], onDelete: SetNull)
+  submissions    AssignmentSubmission[]
+
+  @@index([section, subjectId, status])
+  @@index([facultyId, createdAt])
+}
+
+model AssignmentSubmission {
+  id                   String           @id @default(cuid())
+  assignmentId         String
+  studentId            String
+  status               SubmissionStatus @default(PENDING)
+  submittedAt          DateTime?
+  isLate               Boolean          @default(false)
+  attemptCount         Int              @default(0)
+  currentFileId        String?          @unique
+  obtainedMarks        Int?
+  grade                String?
+  feedback             String           @default("")
+  evaluationPublished  Boolean          @default(false)
+  evaluatedAt          DateTime?
+  evaluatedByFacultyId String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  assignment  Assignment                    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student     StudentProfile                @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  currentFile AssignmentFile?               @relation("CurrentSubmissionFile", fields: [currentFileId], references: [id], onDelete: SetNull)
+  versions    AssignmentSubmissionVersion[]
+
+  @@unique([assignmentId, studentId])
+  @@index([assignmentId])
+  @@index([studentId])
+}
+
+model AssignmentSubmissionVersion {
+  id            String   @id @default(cuid())
+  submissionId  String
+  attemptNumber Int
+  fileId        String   @unique
+  isLate        Boolean
+  submittedAt   DateTime @default(now())
+
+  submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  file       AssignmentFile       @relation("VersionFile", fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, attemptNumber])
 }

@@ -75,6 +75,14 @@ export async function updateFacultyAssignment(assignmentId, updates, validatedFi
     return mockStore.updateMockAssignment(assignmentId, nextUpdates)
   }
 
+  if (validatedFile?.blob) {
+    const formData = new FormData()
+    formData.append('payload', JSON.stringify(updates))
+    formData.append('attachment', validatedFile.blob, validatedFile.sanitizedName)
+    const response = await apiClient.patch(`/faculty/assignments/${assignmentId}`, formData)
+    return response.data
+  }
+
   const response = await apiClient.patch(`/faculty/assignments/${assignmentId}`, updates)
   return response.data
 }

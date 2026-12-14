@@ -1,32 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { getAuthorizedRedirect } from './authRoutes'
 import { useAuth } from './useAuth'
-
-const ROLE_HOME_ROUTES = {
-  ADMIN: '/management',
-  FACULTY: '/faculty',
-  STUDENT: '/student',
-}
-
-function getAuthorizedRedirect(role, fromPath) {
-  const defaultRoute = ROLE_HOME_ROUTES[role] || null
-  if (!defaultRoute) {
-    return null
-  }
-  if (!fromPath || typeof fromPath !== 'string') {
-    return defaultRoute
-  }
-  if (role === 'ADMIN' && fromPath.startsWith('/management')) {
-    return fromPath
-  }
-  if (role === 'FACULTY' && fromPath.startsWith('/faculty')) {
-    return fromPath
-  }
-  if (role === 'STUDENT' && fromPath.startsWith('/student')) {
-    return fromPath
-  }
-  return defaultRoute
-}
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth()

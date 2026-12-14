@@ -1,15 +1,16 @@
 import { Controller, Get, Header, Res } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { Role } from '@prisma/client';
 import { Response } from 'express';
-import { Public } from '../common/decorators/public.decorator';
+import { MetricsEndpoint } from '../common/decorators/metrics-endpoint.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
 import { MetricsService } from './metrics.service';
 
 @Controller('metrics')
 export class MetricsController {
   constructor(private readonly metrics: MetricsService) {}
 
-  @Public()
-  @SkipThrottle()
+  @MetricsEndpoint()
+  @Roles(Role.ADMIN)
   @Get()
   @Header('Cache-Control', 'no-store')
   async getPrometheusMetrics(@Res() res: Response): Promise<void> {

@@ -11,6 +11,7 @@ import {
   Res,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 import Redis from 'ioredis';
 import { REDIS_CLIENT } from '../redis/redis.module';
@@ -31,6 +32,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000, blockDuration: 60_000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(

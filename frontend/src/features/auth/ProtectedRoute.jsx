@@ -1,15 +1,11 @@
-import { Link, Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { ROLE_HOME_ROUTES } from './authRoutes'
 import { useAuth } from './useAuth'
 
-const ROLE_HOME_ROUTES = {
-  ADMIN: '/management',
-  FACULTY: '/faculty',
-  STUDENT: '/student',
-}
-
 export default function ProtectedRoute({ allowedRoles, children }) {
-  const { user, loading } = useAuth()
+  const { user, loading, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
 
   // Allow offline UI development and portal switching in local dev when no backend session exists.
   if (!user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
@@ -30,6 +26,11 @@ export default function ProtectedRoute({ allowedRoles, children }) {
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     const ownPortalPath = ROLE_HOME_ROUTES[user.role]
+    const handleSwitchAccount = async () => {
+      await logout()
+      navigate('/login', { replace: true })
+    }
+
     return (
       <div className="flex min-h-screen items-center justify-center bg-abes-bg p-6 text-abes-text">
         <div className="w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface p-8 text-center shadow-xs">
@@ -49,12 +50,13 @@ export default function ProtectedRoute({ allowedRoles, children }) {
                 Back to My Portal
               </Link>
             )}
-            <Link
-              to="/login"
+            <button
+              type="button"
+              onClick={handleSwitchAccount}
               className="inline-flex items-center justify-center rounded-xl bg-abes-maroon px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
             >
               Switch Account
-            </Link>
+            </button>
           </div>
         </div>
       </div>

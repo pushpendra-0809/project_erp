@@ -67,6 +67,30 @@ describe('Security Guards & Student Isolation', () => {
     ).rejects.toThrow(UnauthorizedException);
   });
 
+  it('AuthGuard syncs session role from authoritative database user record', async () => {
+    const reflector = {
+      getAllAndOverride: jest.fn().mockReturnValue(false),
+    } as unknown as Reflector;
+    const prisma = {
+      user: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ isActive: true, role: Role.STUDENT }),
+      },
+    } as unknown as PrismaService;
+    const guard = new AuthGuard(reflector, prisma);
+
+    const sessionUser = {
+      userId: 'user-demoted',
+      email: 'demoted@abes.ac.in',
+      role: Role.ADMIN,
+    };
+    const ctx = createMockContext(sessionUser);
+
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(sessionUser.role).toBe(Role.STUDENT);
+  });
+
   it('RolesGuard rejects FACULTY accessing STUDENT-only routes with 403', () => {
     const reflector = {
       getAllAndOverride: jest

@@ -16,7 +16,7 @@ export async function createSecurityTestApp(): Promise<{
     imports: [AppModule],
   })
     // Allow rapid automated security test bursts without triggering 429 rate limits.
-    .overrideGuard(IdentityThrottlerGuard)
+    .overrideProvider(IdentityThrottlerGuard)
     .useValue({ canActivate: () => true })
     .compile();
 

@@ -1,0 +1,42 @@
+# Environment & Secret Files
+.env
+.env.*
+!.env.example
+!.env.staging.example
+monitoring/metrics.token
+
+# Dependencies
+node_modules/
+
+# Build & TypeScript Artifacts
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+
+# Test Coverage & Logs
+coverage/
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Temporary & Editor Files
+*.tmp
+*.temp
+*.sw?
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Local Development Data & Backups
+frontend/src/data/local/
+*.local.js
+*.local.json
+backend/scripts/backups/
+backend/storage/
+*.dump

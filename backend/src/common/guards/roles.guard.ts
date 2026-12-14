@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Role } from '@prisma/client';
+import { IS_METRICS_ENDPOINT_KEY } from '../decorators/metrics-endpoint.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
@@ -22,6 +23,17 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
+    const request = context.switchToHttp().getRequest();
+    if (request.metricsAuthorized === true) {
+      const isMetricsEndpoint = this.reflector.getAllAndOverride<boolean>(
+        IS_METRICS_ENDPOINT_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (isMetricsEndpoint) {
+        return true;
+      }
+    }
+
     const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -31,7 +43,6 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
     const userRole: Role | undefined = request.session?.user?.role;
 
     if (!userRole || !requiredRoles.includes(userRole)) {
