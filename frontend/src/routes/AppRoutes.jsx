@@ -56,6 +56,8 @@ function NotFoundPage() {
 
 const ROLE_HOME_ROUTES = {
   ADMIN: '/admin',
+  SUPER_ADMIN: '/admin',
+  DEPARTMENT_ADMIN: '/admin',
   FACULTY: '/faculty',
   STUDENT: '/student',
 }
@@ -122,7 +124,7 @@ export default function AppRoutes() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
+            <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'DEPARTMENT_ADMIN']}>
               <AdminDashboardLayout />
             </ProtectedRoute>
           }

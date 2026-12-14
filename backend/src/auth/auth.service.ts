@@ -24,6 +24,7 @@ export class AuthService {
         email: true,
         passwordHash: true,
         role: true,
+        departmentScope: true,
         isActive: true,
       },
     });
@@ -63,6 +64,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       role: user.role,
+      departmentScope: user.departmentScope ?? null,
     };
   }
 

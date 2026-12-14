@@ -11,6 +11,8 @@ enum Role {
   STUDENT
   FACULTY
   ADMIN
+  SUPER_ADMIN
+  DEPARTMENT_ADMIN
 }
 
 enum ClassType {
@@ -21,17 +23,20 @@ enum ClassType {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(STUDENT)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(cuid())
+  email           String   @unique
+  passwordHash    String
+  role            Role     @default(STUDENT)
+  departmentScope String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   studentProfile StudentProfile?
   facultyProfile FacultyProfile?
   auditLogs      AuditLog[]
+
+  @@index([role, departmentScope])
 }
 
 model StudentProfile {
@@ -181,16 +186,18 @@ model AuditLog {
 }
 
 model AcademicEvent {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  category    String   @default("ACADEMIC")
-  eventDate   DateTime
-  endDate     DateTime?
-  location    String?
-  createdAt   DateTime @default(now())
+  id              String    @id @default(cuid())
+  title           String
+  description     String?
+  category        String    @default("ACADEMIC")
+  eventDate       DateTime
+  endDate         DateTime?
+  location        String?
+  departmentScope String?
+  createdAt       DateTime  @default(now())
 
   @@index([eventDate])
+  @@index([departmentScope, eventDate])
 }
 
 enum OutboxStatus {

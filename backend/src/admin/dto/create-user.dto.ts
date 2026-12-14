@@ -4,6 +4,7 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -69,4 +70,12 @@ export class CreateUserDto {
   @IsString()
   @MaxLength(120)
   department?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9_-]{2,32}$/, {
+    message: 'departmentScope must be 2-32 alphanumeric, underscore, or hyphen characters',
+  })
+  departmentScope?: string;
 }

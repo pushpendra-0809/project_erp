@@ -1,10 +1,15 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { Role } from '@prisma/client';
+import {
+  isValidDepartmentScope,
+} from '../../admin/department-scope.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
@@ -32,7 +37,7 @@ export class AuthGuard implements CanActivate {
 
     const dbUser = await this.prisma.user.findUnique({
       where: { id: sessionUser.userId },
-      select: { isActive: true },
+      select: { isActive: true, role: true, departmentScope: true },
     });
 
     if (!dbUser || !dbUser.isActive) {
@@ -45,6 +50,21 @@ export class AuthGuard implements CanActivate {
       });
       throw new UnauthorizedException('Account is inactive');
     }
+
+    if (
+      dbUser.role === Role.DEPARTMENT_ADMIN &&
+      !isValidDepartmentScope(dbUser.departmentScope)
+    ) {
+      throw new ForbiddenException(
+        'Department scope is missing or malformed for this administrator',
+      );
+    }
+
+    request.session.user = {
+      ...sessionUser,
+      role: dbUser.role,
+      departmentScope: dbUser.departmentScope ?? null,
+    };
 
     return true;
   }

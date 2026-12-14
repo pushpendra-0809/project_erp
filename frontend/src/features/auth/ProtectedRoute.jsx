@@ -3,6 +3,8 @@ import { useAuth } from './useAuth'
 
 const ROLE_HOME_ROUTES = {
   ADMIN: '/admin',
+  SUPER_ADMIN: '/admin',
+  DEPARTMENT_ADMIN: '/admin',
   FACULTY: '/faculty',
   STUDENT: '/student',
 }

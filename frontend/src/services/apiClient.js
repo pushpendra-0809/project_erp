@@ -35,7 +35,6 @@ apiClient.interceptors.response.use(
         window.dispatchEvent(new CustomEvent(AUTH_UNAUTHORIZED_EVENT))
       }
     }
-
     return Promise.reject(error)
   }
 )

@@ -34,6 +34,7 @@ import {
   getSubjects,
   getTimetableSlots,
   getTimetableVersions,
+  isAdminLocalMockMode,
   publishTimetable,
   setAcademicCalendarEventStatus,
   setAcademicSessionStatus,
@@ -76,8 +77,7 @@ function withDataRefresh(fn) {
 
 export function useAdminData() {
   const { user } = useAuth()
-  const isOfflineMockMode =
-    !user && import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true'
+  const isOfflineMockMode = !user && isAdminLocalMockMode()
   const [data, setData] = useState(null)
   const [departments, setDepartments] = useState([])
   const [branches, setBranches] = useState([])
@@ -86,14 +86,19 @@ export function useAdminData() {
   const [groups, setGroups] = useState([])
   const [subjects, setSubjects] = useState([])
   const [faculty, setFaculty] = useState([])
+  const [facultyMeta, setFacultyMeta] = useState(null)
   const [students, setStudents] = useState([])
+  const [studentsMeta, setStudentsMeta] = useState(null)
   const [studentEnrollments, setStudentEnrollments] = useState([])
   const [facultyAllocations, setFacultyAllocations] = useState([])
   const [timetableSlots, setTimetableSlots] = useState([])
   const [timetableVersions, setTimetableVersions] = useState([])
   const [adminAttendanceRecords, setAdminAttendanceRecords] = useState([])
+  const [attendanceSummary, setAttendanceSummary] = useState(null)
+  const [attendanceMeta, setAttendanceMeta] = useState(null)
   const [attendanceCorrections, setAttendanceCorrections] = useState([])
   const [academicCalendarEvents, setAcademicCalendarEvents] = useState([])
+  const [calendarMeta, setCalendarMeta] = useState(null)
   const [adminUsers, setAdminUsers] = useState([])
   const [adminAuditLogs, setAdminAuditLogs] = useState([])
   const [previewRole, setPreviewRoleState] = useState('SUPER_ADMIN')
@@ -102,9 +107,48 @@ export function useAdminData() {
 
   const fetchAll = useCallback(
     async (roleOverride) => {
-      const resolvedRole = isOfflineMockMode
-        ? roleOverride || (await getDevAdminPreviewRole())
-        : 'SUPER_ADMIN'
+      if (!isOfflineMockMode) {
+        const liveRole = user?.role === 'DEPARTMENT_ADMIN' ? 'DEPARTMENT_ADMIN' : 'SUPER_ADMIN'
+        const isSuper = liveRole === 'SUPER_ADMIN'
+        const [dashboard, facultyRes, studentRes, attendanceRes, calendarRes, userList, auditList] =
+          await Promise.all([
+            getAdminDashboardData(liveRole),
+            getFacultyList({ page: 1, limit: 100 }),
+            getStudents({ page: 1, limit: 100 }),
+            getAdminAttendance({ page: 1, limit: 100 }),
+            getAcademicCalendarEvents({ page: 1, limit: 100 }),
+            isSuper ? getAdminUsers({ page: 1, limit: 100 }) : Promise.resolve([]),
+            isSuper ? getAdminAuditLogs({ limit: 50 }) : Promise.resolve([]),
+          ])
+        return {
+          resolvedRole: liveRole,
+          dashboard,
+          deptList: [],
+          branchList: [],
+          sessionList: [],
+          classList: [],
+          groupList: [],
+          subjectList: [],
+          facultyList: facultyRes?.data || [],
+          facultyMetaValue: facultyRes?.meta || null,
+          studentList: studentRes?.data || [],
+          studentsMetaValue: studentRes?.meta || null,
+          enrollmentList: [],
+          allocationList: [],
+          ttSlotList: [],
+          ttVersionList: [],
+          attendanceList: attendanceRes?.data || [],
+          attendanceSummaryValue: attendanceRes?.summary || null,
+          attendanceMetaValue: attendanceRes?.meta || null,
+          correctionList: [],
+          calendarList: calendarRes?.data || [],
+          calendarMetaValue: calendarRes?.meta || null,
+          userList,
+          auditList,
+        }
+      }
+
+      const resolvedRole = roleOverride || (await getDevAdminPreviewRole())
       const isSuper = resolvedRole === 'SUPER_ADMIN'
       const [
         dashboard,
@@ -155,19 +199,24 @@ export function useAdminData() {
         groupList,
         subjectList,
         facultyList,
+        facultyMetaValue: null,
         studentList,
+        studentsMetaValue: null,
         enrollmentList,
         allocationList,
         ttSlotList,
         ttVersionList,
         attendanceList,
+        attendanceSummaryValue: null,
+        attendanceMetaValue: null,
         correctionList,
         calendarList,
+        calendarMetaValue: null,
         userList,
         auditList,
       }
     },
-    [isOfflineMockMode]
+    [isOfflineMockMode, user?.role]
   )
 
   const applyFetched = useCallback(
@@ -181,14 +230,19 @@ export function useAdminData() {
       groupList,
       subjectList,
       facultyList,
+      facultyMetaValue,
       studentList,
+      studentsMetaValue,
       enrollmentList,
       allocationList,
       ttSlotList,
       ttVersionList,
       attendanceList,
+      attendanceSummaryValue,
+      attendanceMetaValue,
       correctionList,
       calendarList,
+      calendarMetaValue,
       userList,
       auditList,
     }) => {
@@ -201,14 +255,19 @@ export function useAdminData() {
       setGroups(groupList)
       setSubjects(subjectList)
       setFaculty(facultyList)
+      setFacultyMeta(facultyMetaValue)
       setStudents(studentList)
+      setStudentsMeta(studentsMetaValue)
       setStudentEnrollments(enrollmentList)
       setFacultyAllocations(allocationList)
       setTimetableSlots(ttSlotList)
       setTimetableVersions(ttVersionList)
       setAdminAttendanceRecords(attendanceList)
+      setAttendanceSummary(attendanceSummaryValue)
+      setAttendanceMeta(attendanceMetaValue)
       setAttendanceCorrections(correctionList)
       setAcademicCalendarEvents(calendarList)
+      setCalendarMeta(calendarMetaValue)
       setAdminUsers(userList)
       setAdminAuditLogs(auditList)
       setError('')
@@ -327,14 +386,19 @@ export function useAdminData() {
     groups,
     subjects,
     faculty,
+    facultyMeta,
     students,
+    studentsMeta,
     studentEnrollments,
     facultyAllocations,
     timetableSlots,
     timetableVersions,
     adminAttendanceRecords,
+    attendanceSummary,
+    attendanceMeta,
     attendanceCorrections,
     academicCalendarEvents,
+    calendarMeta,
     adminUsers,
     adminAuditLogs,
     previewRole,
@@ -342,6 +406,47 @@ export function useAdminData() {
     loading,
     error,
     refresh,
+    fetchStudentsPage: async (filters) => {
+      const res = await getStudents(filters)
+      if (Array.isArray(res)) {
+        setStudents(res)
+        return { data: res, meta: null }
+      }
+      setStudents(res.data || [])
+      setStudentsMeta(res.meta || null)
+      return res
+    },
+    fetchFacultyPage: async (filters) => {
+      const res = await getFacultyList(filters)
+      if (Array.isArray(res)) {
+        setFaculty(res)
+        return { data: res, meta: null }
+      }
+      setFaculty(res.data || [])
+      setFacultyMeta(res.meta || null)
+      return res
+    },
+    fetchAttendancePage: async (filters) => {
+      const res = await getAdminAttendance(filters)
+      if (Array.isArray(res)) {
+        setAdminAttendanceRecords(res)
+        return { data: res, summary: null, meta: null }
+      }
+      setAdminAttendanceRecords(res.data || [])
+      setAttendanceSummary(res.summary || null)
+      setAttendanceMeta(res.meta || null)
+      return res
+    },
+    fetchCalendarPage: async (filters) => {
+      const res = await getAcademicCalendarEvents(filters)
+      if (Array.isArray(res)) {
+        setAcademicCalendarEvents(res)
+        return { data: res, meta: null }
+      }
+      setAcademicCalendarEvents(res.data || [])
+      setCalendarMeta(res.meta || null)
+      return res
+    },
     ...actions,
   }
 }

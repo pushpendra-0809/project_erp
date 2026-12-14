@@ -1,11 +1,47 @@
 import apiClient from './apiClient'
 
 const MOCK_STORE_PATH = '/src/data/mock/adminMockStore.js'
-const USE_LOCAL_MOCK = import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true'
+const USE_LOCAL_MOCK =
+  import.meta.env.DEV &&
+  (import.meta.env.VITE_USE_LOCAL_ADMIN_DATA === 'true' ||
+    import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true')
+
+export function isAdminLocalMockMode() {
+  return USE_LOCAL_MOCK
+}
 
 async function loadMockStore() {
-  if (!import.meta.env.DEV || import.meta.env.VITE_USE_LOCAL_STUDENT_DATA !== 'true') return null
+  if (
+    !import.meta.env.DEV ||
+    (import.meta.env.VITE_USE_LOCAL_ADMIN_DATA !== 'true' &&
+      import.meta.env.VITE_USE_LOCAL_STUDENT_DATA !== 'true')
+  ) {
+    return null
+  }
   return import(/* @vite-ignore */ MOCK_STORE_PATH)
+}
+
+function mapCalendarCategory(value) {
+  const upper = String(value || '')
+    .trim()
+    .toUpperCase()
+  if (upper === 'EXAMINATION') return 'EXAM'
+  if (upper === 'ACADEMIC_EVENT' || upper === 'REGISTRATION' || upper === 'DEADLINE') {
+    return 'ACADEMIC'
+  }
+  if (upper === 'WORKSHOP' || upper === 'OTHER') return 'EVENT'
+  if (['ACADEMIC', 'EXAM', 'HOLIDAY', 'EVENT', 'ADMINISTRATIVE'].includes(upper)) {
+    return upper
+  }
+  return 'ACADEMIC'
+}
+
+function toIsoDateTime(value, endOfDay = false) {
+  if (!value) return undefined
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return endOfDay ? `${value}T23:59:59.000Z` : `${value}T09:00:00.000Z`
+  }
+  return value
 }
 
 export async function getAdminDashboardData(previewRole) {
@@ -17,7 +53,41 @@ export async function getAdminDashboardData(previewRole) {
   }
 
   const response = await apiClient.get('/admin/dashboard')
-  return response.data
+  const payload = response.data || {}
+  const scope = payload.scope || 'ALL'
+  const summary = payload.summary || {}
+  return {
+    identity: {
+      fullName: scope === 'ALL' ? 'Institution Administrator' : `${scope} Department Admin`,
+      role: scope === 'ALL' ? 'SUPER_ADMIN' : 'DEPARTMENT_ADMIN',
+      roleLabel: scope === 'ALL' ? 'Super Admin' : `${scope} Department Admin`,
+      departmentCode: scope,
+      departmentName: scope === 'ALL' ? 'All Departments' : `${scope} Department`,
+    },
+    totals: {
+      departments: summary.totalDepartments ?? 0,
+      students: summary.totalStudents ?? 0,
+      activeStudents: summary.activeStudents ?? 0,
+      inactiveStudents: summary.inactiveStudents ?? 0,
+      faculty: summary.totalFaculty ?? 0,
+      activeClasses: 0,
+      activeSubjects: 0,
+      activeAllocations: 0,
+      pendingTasks: 0,
+    },
+    attendanceOverview: payload.attendanceOverview || {
+      totalRecords: 0,
+      totalPresent: 0,
+      totalAbsent: 0,
+      totalConducted: 0,
+      averagePercentage: 0,
+    },
+    recentActivity: payload.recentActivity || [],
+    departments: [],
+    pendingTasks: [],
+    activeSession: '2026-27',
+    isDemoData: false,
+  }
 }
 
 export async function getDevAdminPreviewRole() {
@@ -279,13 +349,23 @@ export async function setSubjectStatus(id, isActive) {
   return response.data
 }
 
-export async function getFacultyList(filters) {
+export async function getFacultyList(filters = {}) {
   if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockFaculty(filters)
   }
   const response = await apiClient.get('/admin/faculty', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((f) => ({
+    ...f,
+    email: f.user?.email || '',
+    isActive: f.user?.isActive ?? true,
+    departmentCode: f.department,
+    assignmentsCount: f._count?.assignments ?? 0,
+  }))
+  return {
+    data: rows,
+    meta: response.data?.meta || { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function getFacultyById(id) {
@@ -324,13 +404,25 @@ export async function setFacultyStatus(id, isActive) {
   return response.data
 }
 
-export async function getStudents(filters) {
+export async function getStudents(filters = {}) {
   if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockStudents(filters)
   }
   const response = await apiClient.get('/admin/students', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((s) => ({
+    ...s,
+    admissionNo: s.rollNumber,
+    email: s.user?.email || '',
+    isActive: s.user?.isActive ?? true,
+    sectionCode: s.section,
+    departmentCode: s.section?.split('-')[0] || '',
+    sessionName: s.session,
+  }))
+  return {
+    data: rows,
+    meta: response.data?.meta || { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function getStudentById(id) {
@@ -520,7 +612,20 @@ export async function getAdminAttendance(filters = {}) {
     return mockStore.getMockAdminAttendance(filters)
   }
   const response = await apiClient.get('/admin/attendance', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((r) => ({
+    ...r,
+    rollNumber: r.student?.rollNumber || '',
+    studentName: r.student?.fullName || '',
+    classLabel: r.student?.section || '',
+    departmentCode: r.student?.section?.split('-')[0] || '',
+    subjectLabel: r.subject ? `${r.subject.code} - ${r.subject.name}` : '',
+    attendanceDate: r.updatedAt ? String(r.updatedAt).slice(0, 10) : '',
+  }))
+  return {
+    data: rows,
+    summary: response.data?.summary || null,
+    meta: response.data?.meta || { page: 1, limit: 20, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function getAdminAttendanceRecord(id) {
@@ -558,7 +663,16 @@ export async function getAcademicCalendarEvents(filters = {}) {
     return mockStore.getMockAcademicCalendarEvents(filters)
   }
   const response = await apiClient.get('/admin/calendar/events', { params: filters })
-  return response.data
+  const rows = (response.data?.data || []).map((e) => ({
+    ...e,
+    eventType: e.category,
+    startDate: e.eventDate ? String(e.eventDate).slice(0, 10) : '',
+    endDate: e.endDate ? String(e.endDate).slice(0, 10) : '',
+  }))
+  return {
+    data: rows,
+    meta: response.data?.meta || { page: 1, limit: 50, total: rows.length, totalPages: 1 },
+  }
 }
 
 export async function createAcademicCalendarEvent(data) {
@@ -566,7 +680,16 @@ export async function createAcademicCalendarEvent(data) {
     const mockStore = await loadMockStore()
     return mockStore.createMockAcademicCalendarEvent(data)
   }
-  const response = await apiClient.post('/admin/calendar/events', data)
+  const payload = {
+    title: data.title,
+    ...(data.description ? { description: data.description } : {}),
+    category: data.category || mapCalendarCategory(data.eventType),
+    eventDate: toIsoDateTime(data.eventDate || data.startDate),
+    ...(data.endDate ? { endDate: toIsoDateTime(data.endDate, true) } : {}),
+    ...(data.location ? { location: data.location } : {}),
+    ...(data.departmentScope ? { departmentScope: data.departmentScope } : {}),
+  }
+  const response = await apiClient.post('/admin/calendar/events', payload)
   return response.data
 }
 
@@ -575,7 +698,20 @@ export async function updateAcademicCalendarEvent(id, data) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockAcademicCalendarEvent(id, data)
   }
-  const response = await apiClient.patch(`/admin/calendar/events/${id}`, data)
+  const payload = {
+    ...(data.title !== undefined ? { title: data.title } : {}),
+    ...(data.description !== undefined ? { description: data.description } : {}),
+    ...(data.category !== undefined || data.eventType !== undefined
+      ? { category: data.category || mapCalendarCategory(data.eventType) }
+      : {}),
+    ...(data.eventDate !== undefined || data.startDate !== undefined
+      ? { eventDate: toIsoDateTime(data.eventDate || data.startDate) }
+      : {}),
+    ...(data.endDate !== undefined ? { endDate: toIsoDateTime(data.endDate, true) } : {}),
+    ...(data.location !== undefined ? { location: data.location } : {}),
+    ...(data.departmentScope !== undefined ? { departmentScope: data.departmentScope } : {}),
+  }
+  const response = await apiClient.patch(`/admin/calendar/events/${id}`, payload)
   return response.data
 }
 
@@ -605,7 +741,7 @@ export async function getAdminUsers(filters = {}) {
     return mockStore.getMockAdminUsers(filters)
   }
   const response = await apiClient.get('/admin/users', { params: filters })
-  return response.data
+  return response.data?.users || []
 }
 
 export async function getAdminUserById(id) {
@@ -672,7 +808,7 @@ export async function getAdminAuditLogs(filters = {}) {
     return mockStore.getMockAdminAuditLogs(filters)
   }
   const response = await apiClient.get('/admin/audit-logs', { params: filters })
-  return response.data
+  return response.data?.logs || []
 }
 
 export async function getAdminAuditLogById(id) {
