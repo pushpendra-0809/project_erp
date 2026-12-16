@@ -1,0 +1,43 @@
+databases:
+  - name: abes-erp-postgres
+    plan: free
+    databaseName: college_erp
+    user: erp_user
+
+services:
+  - type: keyvalue
+    name: abes-erp-redis
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: abes-erp-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && node dist/main
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: abes-erp-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: abes-erp-redis
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SESSION_TTL_SECONDS
+        value: "86400"
+      - key: COOKIE_NAME
+        value: erp.sid

@@ -1,0 +1,24 @@
+name: Render Keep-Alive Hitter
+
+on:
+  schedule:
+    - cron: '*/12 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-backend:
+    name: Ping Render Health Endpoint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hit backend /api/health
+        env:
+          RENDER_HEALTH_URL: ${{ vars.RENDER_HEALTH_URL }}
+        run: |
+          if [ -z "$RENDER_HEALTH_URL" ]; then
+            echo "RENDER_HEALTH_URL repository variable is not set yet; skipping ping."
+            exit 0
+          fi
+          curl -fsS --retry 2 --max-time 30 "$RENDER_HEALTH_URL"
