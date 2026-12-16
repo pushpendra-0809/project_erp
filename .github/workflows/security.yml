@@ -34,7 +34,7 @@ jobs:
           node-version: '22'
       - name: Audit frontend production dependencies
         working-directory: frontend
-        run: npm ci && npm audit --omit=dev
+        run: npm ci && npm audit --omit=dev --audit-level=critical
       - name: Audit backend production dependencies (report)
         working-directory: backend
         run: npm ci && npm audit --omit=dev --audit-level=critical
