@@ -78,7 +78,18 @@ export default function AdminReportsPage() {
 
   const matchFilters = useCallback(
     (item) => {
-      if (effectiveDeptFilter !== 'ALL' && item.departmentId !== effectiveDeptFilter) return false
+      if (effectiveDeptFilter !== 'ALL') {
+        const targetDeptCode = deptMap.get(effectiveDeptFilter)?.code
+        if (item.departmentId && item.departmentId !== effectiveDeptFilter) return false
+        if (
+          !item.departmentId &&
+          item.departmentCode &&
+          targetDeptCode &&
+          item.departmentCode !== targetDeptCode
+        ) {
+          return false
+        }
+      }
       if (sessionFilter !== 'ALL' && item.sessionId && item.sessionId !== sessionFilter)
         return false
       if (branchFilter !== 'ALL' && item.branchId && item.branchId !== branchFilter) return false
@@ -90,7 +101,15 @@ export default function AdminReportsPage() {
       if (statusFilter === 'INACTIVE' && item.isActive === true) return false
       return true
     },
-    [effectiveDeptFilter, sessionFilter, branchFilter, classFilter, semesterFilter, statusFilter]
+    [
+      effectiveDeptFilter,
+      deptMap,
+      sessionFilter,
+      branchFilter,
+      classFilter,
+      semesterFilter,
+      statusFilter,
+    ]
   )
 
   const scopedStudents = useMemo(() => {
@@ -168,8 +187,13 @@ export default function AdminReportsPage() {
   }, [scopedSubjects, scopedAllocations])
 
   const summary = useMemo(() => {
-    const present = scopedAttendance.filter((r) => r.status === 'PRESENT').length
-    const absent = scopedAttendance.filter((r) => r.status === 'ABSENT').length
+    const isSummaryFormat = scopedAttendance.some((r) => typeof r.total === 'number')
+    const present = isSummaryFormat
+      ? scopedAttendance.reduce((sum, r) => sum + (r.present ?? 0), 0)
+      : scopedAttendance.filter((r) => r.status === 'PRESENT').length
+    const absent = isSummaryFormat
+      ? scopedAttendance.reduce((sum, r) => sum + (r.absent ?? 0), 0)
+      : scopedAttendance.filter((r) => r.status === 'ABSENT').length
     const eligible = present + absent
     const attPct = eligible > 0 ? `${((present / eligible) * 100).toFixed(1)}%` : 'N/A'
 

@@ -12,7 +12,12 @@ const STATUS_STYLES = {
 }
 
 export default function StudentAssignmentsPage() {
-  const { data: studentData, loading: studentLoading } = useStudentData()
+  const {
+    data: studentData,
+    loading: studentLoading,
+    error: studentError,
+    refresh: refreshStudent,
+  } = useStudentData()
 
   const studentIdentity = useMemo(() => {
     if (!studentData) return null
@@ -49,10 +54,19 @@ export default function StudentAssignmentsPage() {
     )
   }
 
-  if (error) {
+  if (studentError || error) {
     return (
-      <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
-        {error}
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{studentError || error}</p>
+        {studentError && (
+          <button
+            type="button"
+            onClick={refreshStudent}
+            className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+          >
+            Retry
+          </button>
+        )}
       </div>
     )
   }

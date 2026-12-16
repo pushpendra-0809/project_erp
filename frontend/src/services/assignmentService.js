@@ -202,7 +202,7 @@ export async function downloadAssignmentBinaryFile(fileMeta) {
   }
 
   if (!blob) {
-    throw new Error('File binary could not be found in local storage.')
+    throw new Error('File binary could not be retrieved.')
   }
 
   const url = URL.createObjectURL(blob)

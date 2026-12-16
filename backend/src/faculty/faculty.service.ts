@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { GetAttendanceSessionsQueryDto } from './dto/get-attendance-sessions-query.dto';
 import { SaveSessionAttendanceDto } from './dto/save-session-attendance.dto';
 import { UpdateAttendanceDto } from './dto/update-attendance.dto';
 import { UpdateMarksDto } from './dto/update-marks.dto';
@@ -424,9 +425,125 @@ export class FacultyService {
 
   async getCalendarEvents() {
     const events = await this.prisma.academicEvent.findMany({
+      where: { status: 'PUBLISHED' },
       orderBy: { eventDate: 'asc' },
     });
     return { events };
+  }
+
+  async getAttendanceSessions(
+    userId: string,
+    query: GetAttendanceSessionsQueryDto,
+  ) {
+    if (query.date && !isValidIsoCalendarDate(query.date)) {
+      throw new BadRequestException('Invalid date; expected YYYY-MM-DD');
+    }
+    if (query.dateFrom && !isValidIsoCalendarDate(query.dateFrom)) {
+      throw new BadRequestException('Invalid dateFrom; expected YYYY-MM-DD');
+    }
+    if (query.dateTo && !isValidIsoCalendarDate(query.dateTo)) {
+      throw new BadRequestException('Invalid dateTo; expected YYYY-MM-DD');
+    }
+    if (query.dateFrom && query.dateTo && query.dateFrom > query.dateTo) {
+      throw new BadRequestException('dateFrom cannot be after dateTo');
+    }
+
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 50;
+
+    const faculty = await this.prisma.facultyProfile.findUnique({
+      where: { userId },
+      include: {
+        assignments: {
+          include: { subject: { select: { id: true, code: true, name: true } } },
+        },
+      },
+    });
+    if (!faculty) {
+      throw new NotFoundException('Faculty profile not found');
+    }
+
+    if (query.section && query.subjectCode) {
+      const hasAssignment = faculty.assignments.some(
+        (a) =>
+          a.section === query.section && a.subject.code === query.subjectCode,
+      );
+      if (!hasAssignment) {
+        throw new ForbiddenException(
+          `Faculty is not assigned to ${query.subjectCode} for section ${query.section}`,
+        );
+      }
+    }
+
+    const matchingAssignments = faculty.assignments.filter((a) => {
+      if (query.section && a.section !== query.section) return false;
+      if (query.subjectCode && a.subject.code !== query.subjectCode) return false;
+      return true;
+    });
+
+    if (matchingAssignments.length === 0) {
+      return { sessions: [], total: 0, page, limit };
+    }
+
+    const sessionDateFilter: Prisma.StringFilter | string | undefined =
+      query.date
+        ? query.date
+        : query.dateFrom || query.dateTo
+          ? {
+              ...(query.dateFrom ? { gte: query.dateFrom } : {}),
+              ...(query.dateTo ? { lte: query.dateTo } : {}),
+            }
+          : undefined;
+
+    const where: Prisma.AttendanceSessionWhereInput = {
+      facultyId: faculty.id,
+      OR: matchingAssignments.map((a) => ({
+        section: a.section,
+        subjectId: a.subjectId,
+      })),
+      ...(sessionDateFilter ? { sessionDate: sessionDateFilter } : {}),
+    };
+
+    const [total, rows] = await Promise.all([
+      this.prisma.attendanceSession.count({ where }),
+      this.prisma.attendanceSession.findMany({
+        where,
+        include: {
+          subject: { select: { code: true, name: true } },
+          records: {
+            include: {
+              student: { select: { rollNumber: true, fullName: true } },
+            },
+            orderBy: { student: { rollNumber: 'asc' } },
+          },
+        },
+        orderBy: [{ sessionDate: 'desc' }, { createdAt: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+
+    return {
+      sessions: rows.map((s) => ({
+        sessionId: s.id,
+        section: s.section,
+        subjectCode: s.subject.code,
+        subjectName: s.subject.name,
+        date: s.sessionDate,
+        timeSlot: s.timeSlot,
+        recordCount: s.recordCount,
+        immutable: true,
+        createdAt: s.createdAt.toISOString(),
+        records: s.records.map((r) => ({
+          studentRollNumber: r.student.rollNumber,
+          studentName: r.student.fullName,
+          status: r.status,
+        })),
+      })),
+      total,
+      page,
+      limit,
+    };
   }
 
   async saveSessionAttendance(
@@ -501,6 +618,12 @@ export class FacultyService {
         });
 
         const updatedRecords = [];
+        const sessionRecordRows: Array<{
+          sessionId: string;
+          studentId: string;
+          status: 'PRESENT' | 'ABSENT' | 'EXEMPT';
+        }> = [];
+
         for (const rec of dto.records) {
           const student = studentByRoll.get(rec.studentRollNumber)!;
           const existing = await tx.attendanceSummary.findUnique({
@@ -511,11 +634,13 @@ export class FacultyService {
               },
             },
           });
-          const total = (existing?.total ?? 0) + 1;
-          const present =
-            (existing?.present ?? 0) + (rec.status === 'PRESENT' ? 1 : 0);
-          const absent =
-            (existing?.absent ?? 0) + (rec.status === 'ABSENT' ? 1 : 0);
+          const isPresent = rec.status === 'PRESENT' ? 1 : 0;
+          const isAbsent = rec.status === 'ABSENT' ? 1 : 0;
+          const isExempt = rec.status === 'EXEMPT' ? 1 : 0;
+          const total = (existing?.total ?? 0) + isPresent + isAbsent;
+          const present = (existing?.present ?? 0) + isPresent;
+          const absent = (existing?.absent ?? 0) + isAbsent;
+          const exempt = (existing?.exempt ?? 0) + isExempt;
 
           const saved = await tx.attendanceSummary.upsert({
             where: {
@@ -524,23 +649,35 @@ export class FacultyService {
                 subjectId: subject.id,
               },
             },
-            update: { total, present, absent, verified: true },
+            update: { total, present, absent, exempt, verified: true },
             create: {
               studentId: student.id,
               subjectId: subject.id,
               total,
               present,
               absent,
+              exempt,
               verified: true,
             },
           });
+          sessionRecordRows.push({
+            sessionId: sessionRecord.id,
+            studentId: student.id,
+            status: rec.status,
+          });
           updatedRecords.push({
             rollNumber: student.rollNumber,
+            status: rec.status,
             total: saved.total,
             present: saved.present,
             absent: saved.absent,
+            exempt: saved.exempt,
           });
         }
+
+        await tx.attendanceSessionRecord.createMany({
+          data: sessionRecordRows,
+        });
 
         await tx.auditLog.create({
           data: {

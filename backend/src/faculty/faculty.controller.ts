@@ -6,6 +6,7 @@ import {
   SessionUser,
 } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
+import { GetAttendanceSessionsQueryDto } from './dto/get-attendance-sessions-query.dto';
 import { GetStudentsQueryDto } from './dto/get-students-query.dto';
 import { SaveSessionAttendanceDto } from './dto/save-session-attendance.dto';
 import { UpdateAttendanceDto } from './dto/update-attendance.dto';
@@ -51,6 +52,14 @@ export class FacultyController {
     @Req() req: Request,
   ) {
     return this.facultyService.updateAttendance(user.userId, dto, req.ip);
+  }
+
+  @Get('attendance/sessions')
+  getAttendanceSessions(
+    @CurrentUser() user: SessionUser,
+    @Query() query: GetAttendanceSessionsQueryDto,
+  ) {
+    return this.facultyService.getAttendanceSessions(user.userId, query);
   }
 
   @Post('attendance/session')

@@ -70,15 +70,30 @@ function FacultyPeriodCard({ slot, isToday }) {
 }
 
 export default function FacultyClassesPage() {
-  const { data, loading } = useFacultyData()
+  const { data, loading, error, refresh } = useFacultyData()
   const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' })
   const defaultDay = DAYS.includes(todayName) ? todayName : 'Monday'
   const [selectedDay, setSelectedDay] = useState(defaultDay)
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading faculty timetable...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <span>{error || 'Unable to load faculty timetable.'}</span>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }

@@ -18,8 +18,8 @@ export class SessionAttendanceRecordDto {
   @MaxLength(32)
   studentRollNumber!: string;
 
-  @IsIn(['PRESENT', 'ABSENT'])
-  status!: 'PRESENT' | 'ABSENT';
+  @IsIn(['PRESENT', 'ABSENT', 'EXEMPT'])
+  status!: 'PRESENT' | 'ABSENT' | 'EXEMPT';
 }
 
 export class SaveSessionAttendanceDto {

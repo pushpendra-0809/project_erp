@@ -76,15 +76,30 @@ function PeriodCard({ slot, isToday }) {
 }
 
 export default function StudentClassesPage() {
-  const { data, loading } = useStudentData()
+  const { data, loading, error, refresh } = useStudentData()
   const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' })
   const defaultDay = DAYS.includes(todayName) ? todayName : 'Monday'
   const [selectedDay, setSelectedDay] = useState(defaultDay)
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading weekly timetable...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{error || 'Weekly timetable is currently unavailable.'}</p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }

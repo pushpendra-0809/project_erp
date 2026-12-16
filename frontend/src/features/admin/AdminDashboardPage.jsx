@@ -12,7 +12,7 @@ import DemoDataBadge from '../faculty/components/DemoDataBadge'
 import DepartmentScopeBadge from './components/DepartmentScopeBadge'
 
 export default function AdminDashboardPage() {
-  const { data, previewRole, loading, error } = useAdminData()
+  const { data, previewRole, loading, error, refresh } = useAdminData()
 
   if (loading) {
     return (
@@ -24,8 +24,15 @@ export default function AdminDashboardPage() {
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
-        {error || 'Unable to load admin overview.'}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <span>{error || 'Unable to load admin overview.'}</span>
+        <button
+          type="button"
+          onClick={() => refresh()}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }

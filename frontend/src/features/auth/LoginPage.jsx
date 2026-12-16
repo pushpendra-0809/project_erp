@@ -1,10 +1,5 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
-<<<<<<< HEAD
-import { getAuthorizedRedirect } from './authRoutes'
-import { useAuth } from './useAuth'
-
-=======
 import { Eye, EyeOff } from 'lucide-react'
 import { setDevAdminPreviewRole } from '../../services/adminService'
 import { useAuth } from './useAuth'
@@ -40,7 +35,6 @@ function getAuthorizedRedirect(role, fromPath) {
   return defaultRoute
 }
 
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export default function LoginPage() {
   const { user, loading, login } = useAuth()
   const navigate = useNavigate()

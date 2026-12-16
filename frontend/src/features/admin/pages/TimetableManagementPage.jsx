@@ -108,7 +108,7 @@ export default function TimetableManagementPage() {
         }
         return true
       })
-      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+      .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')))
   }, [
     timetableSlots,
     sessionFilter,
@@ -142,15 +142,16 @@ export default function TimetableManagementPage() {
   const groupedByView = useMemo(() => {
     const groupsMap = new Map()
     filteredSlots.forEach((slot) => {
-      let key = slot.dayOfWeek
+      let key = slot.dayOfWeek || 'MON'
       if (viewMode === 'CLASS') {
         const cls = classMap.get(slot.classId)
-        key = cls?.displayName || cls?.sectionCode || slot.classId
+        key =
+          cls?.displayName || cls?.sectionCode || slot.sectionCode || slot.section || 'Unassigned'
       } else if (viewMode === 'FACULTY') {
         const fac = facultyMap.get(slot.facultyId)
-        key = fac?.fullName || slot.facultyId
+        key = fac?.fullName || slot.facultyName || slot.facultyId || 'Unassigned'
       } else if (viewMode === 'ROOM') {
-        key = slot.room
+        key = slot.room || 'Unassigned'
       }
       if (!groupsMap.has(key)) groupsMap.set(key, [])
       groupsMap.get(key).push(slot)
@@ -448,9 +449,9 @@ export default function TimetableManagementPage() {
         </div>
       ) : (
         <section className="space-y-4">
-          {groupedByView.map(([groupTitle, list]) => (
+          {groupedByView.map(([groupTitle, list], idx) => (
             <article
-              key={groupTitle}
+              key={groupTitle || `group-${idx}`}
               className="rounded-2xl border border-abes-border bg-abes-surface p-5 shadow-xs"
             >
               <div className="mb-3 flex items-center justify-between border-b border-abes-border pb-2">

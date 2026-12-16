@@ -98,6 +98,7 @@ export class StudentService {
         total: rec.total,
         present: rec.present,
         absent: rec.absent,
+        exempt: rec.exempt ?? 0,
         percentage,
         verified: rec.verified,
       };
@@ -224,6 +225,7 @@ export class StudentService {
   async getCalendarEvents() {
     const events = await this.cache.getOrSet('erp:cache:calendar', 600, () =>
       this.prisma.academicEvent.findMany({
+        where: { status: 'PUBLISHED' },
         orderBy: { eventDate: 'asc' },
       }),
     );

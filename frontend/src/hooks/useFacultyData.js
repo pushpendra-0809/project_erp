@@ -12,9 +12,16 @@ export function useFacultyData() {
   const [error, setError] = useState('')
 
   const refresh = useCallback(async () => {
-    const result = await getFacultyDashboardData()
-    setData(result)
-    setError('')
+    setLoading(true)
+    try {
+      const result = await getFacultyDashboardData()
+      setData(result)
+      setError('')
+    } catch (err) {
+      setError(err?.message || 'Unable to load faculty portal data.')
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -28,9 +35,9 @@ export function useFacultyData() {
           setLoading(false)
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
-          setError('Unable to load faculty portal data.')
+          setError(err?.message || 'Unable to load faculty portal data.')
           setLoading(false)
         }
       })
@@ -49,14 +56,13 @@ export function useFacultyData() {
     [refresh]
   )
 
-  const saveSessionAttendance = useCallback(
-    async (payload) => {
-      const saved = await saveFacultySessionAttendance(payload)
-      await refresh()
-      return saved
-    },
-    [refresh]
-  )
+  const saveSessionAttendance = useCallback(async (payload) => {
+    const saved = await saveFacultySessionAttendance(payload)
+    const result = await getFacultyDashboardData()
+    setData(result)
+    setError('')
+    return saved
+  }, [])
 
   const saveMarks = useCallback(
     async (payload) => {

@@ -54,22 +54,29 @@ model StudentProfile {
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
-  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  attendanceRecords  AttendanceSummary[]
-  semesterResults    SemesterResult[]
-  assignmentSubmissions AssignmentSubmission[]
+  user                     User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendanceRecords        AttendanceSummary[]
+  sessionAttendanceRecords AttendanceSessionRecord[]
+  semesterResults          SemesterResult[]
+  assignmentSubmissions    AssignmentSubmission[]
 
   @@index([section])
 }
 
 model FacultyProfile {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  employeeCode String   @unique
-  fullName     String
-  department   String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  employeeCode   String   @unique
+  fullName       String
+  department     String
+  designation    String?
+  qualification  String?
+  phone          String?
+  officeRoom     String?
+  joiningDate    String?
+  employmentType String   @default("FULL_TIME")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   assignments        FacultyAssignment[]
@@ -78,11 +85,19 @@ model FacultyProfile {
 }
 
 model Subject {
-  id        String   @id @default(cuid())
-  code      String   @unique
-  name      String
-  credits   Int      @default(4)
-  createdAt DateTime @default(now())
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  description     String   @default("")
+  departmentCode  String   @default("CSE")
+  branchCode      String?
+  semester        Int      @default(3)
+  credits         Int      @default(4)
+  maxMarks        Int      @default(100)
+  subjectType     String   @default("THEORY")
+  offeredSections String[] @default([])
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
 
   timetableSlots     TimetableSlot[]
   attendanceRecords  AttendanceSummary[]
@@ -96,6 +111,8 @@ model FacultyAssignment {
   facultyId String
   subjectId String
   section   String
+  groupName String   @default("All")
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 
   faculty FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
@@ -108,6 +125,7 @@ model FacultyAssignment {
 model TimetableSlot {
   id           String    @id @default(cuid())
   section      String
+  groupName    String    @default("All")
   dayOfWeek    String
   periodNumber Int
   timeRange    String
@@ -115,11 +133,144 @@ model TimetableSlot {
   facultyName  String
   room         String
   type         ClassType @default(THEORY)
+  status       String    @default("PUBLISHED")
+  versionId    String?
 
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([section, dayOfWeek, periodNumber])
   @@index([section, dayOfWeek])
+}
+
+model TimetableVersion {
+  id                String   @id @default(cuid())
+  versionNumber     Int
+  label             String
+  publishedByUserId String?
+  slotCount         Int      @default(0)
+  publishedAt       DateTime @default(now())
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String   @default("")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  branches Branch[]
+}
+
+model Branch {
+  id            String   @id @default(cuid())
+  departmentId  String
+  code          String
+  name          String
+  durationYears Int      @default(4)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([departmentId, code])
+  @@index([departmentId])
+}
+
+model AcademicSession {
+  id        String   @id @default(cuid())
+  name      String
+  startYear Int
+  endYear   Int
+  term      String   @default("ODD")
+  startDate String
+  endDate   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  classes AcademicClass[]
+
+  @@unique([name, term])
+}
+
+model AcademicClass {
+  id                   String   @id @default(cuid())
+  sessionId            String
+  departmentCode       String
+  branchCode           String
+  academicYear         Int      @default(2)
+  semester             Int      @default(3)
+  sectionCode          String
+  displayName          String
+  coordinatorFacultyId String?
+  room                 String?
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  session AcademicSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  groups  ClassGroup[]
+
+  @@unique([sessionId, sectionCode])
+  @@index([departmentCode])
+}
+
+model ClassGroup {
+  id        String   @id @default(cuid())
+  classId   String
+  name      String
+  capacity  Int?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  academicClass AcademicClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, name])
+}
+
+model StudentTransfer {
+  id                  String   @id @default(cuid())
+  studentId           String
+  fromSection         String
+  toSection           String
+  fromGroup           String
+  toGroup             String
+  reason              String
+  transferredByUserId String?
+  createdAt           DateTime @default(now())
+
+  @@index([studentId, createdAt])
+}
+
+model AttendanceCorrection {
+  id                  String   @id @default(cuid())
+  attendanceSummaryId String
+  studentId           String
+  subjectId           String
+  previousPresent     Int
+  previousAbsent      Int
+  previousTotal       Int
+  previousExempt      Int      @default(0)
+  nextPresent         Int
+  nextAbsent          Int
+  nextTotal           Int
+  nextExempt          Int      @default(0)
+  reason              String
+  correctedByUserId   String?
+  createdAt           DateTime @default(now())
+
+  @@index([attendanceSummaryId, createdAt])
+  @@index([studentId])
+}
+
+enum AttendanceRecordStatus {
+  PRESENT
+  ABSENT
+  EXEMPT
 }
 
 model AttendanceSummary {
@@ -129,6 +280,7 @@ model AttendanceSummary {
   total     Int
   present   Int
   absent    Int
+  exempt    Int      @default(0)
   verified  Boolean  @default(true)
   updatedAt DateTime @updatedAt
 
@@ -148,11 +300,27 @@ model AttendanceSession {
   recordCount Int
   createdAt   DateTime @default(now())
 
-  subject Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-  faculty FacultyProfile @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  subject Subject                   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  faculty FacultyProfile            @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  records AttendanceSessionRecord[]
 
   @@unique([section, subjectId, sessionDate, timeSlot])
   @@index([facultyId, createdAt])
+  @@index([facultyId, sessionDate])
+}
+
+model AttendanceSessionRecord {
+  id        String                 @id @default(cuid())
+  sessionId String
+  studentId String
+  status    AttendanceRecordStatus
+  createdAt DateTime               @default(now())
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
 }
 
 model SemesterResult {
@@ -212,6 +380,7 @@ model AcademicEvent {
   title           String
   description     String?
   category        String    @default("ACADEMIC")
+  status          String    @default("PUBLISHED")
   eventDate       DateTime
   endDate         DateTime?
   location        String?

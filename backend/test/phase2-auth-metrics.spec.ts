@@ -187,7 +187,7 @@ describe('Phase 2: Login Brute-Force Protection & Metrics Security', () => {
       ).toBe(true);
       expect(
         reflector.getAllAndOverride<Role[]>(ROLES_KEY, [handler, MetricsController]),
-      ).toEqual([Role.ADMIN]);
+      ).toEqual([Role.ADMIN, Role.SUPER_ADMIN]);
 
       const prisma = {
         user: {

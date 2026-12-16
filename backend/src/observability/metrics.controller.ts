@@ -10,7 +10,7 @@ export class MetricsController {
   constructor(private readonly metrics: MetricsService) {}
 
   @MetricsEndpoint()
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @Get()
   @Header('Cache-Control', 'no-store')
   async getPrometheusMetrics(@Res() res: Response): Promise<void> {

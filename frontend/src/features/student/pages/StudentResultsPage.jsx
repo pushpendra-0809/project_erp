@@ -3,13 +3,28 @@ import { Award } from 'lucide-react'
 import { useStudentData } from '../../../hooks/useStudentData'
 
 export default function StudentResultsPage() {
-  const { data, loading } = useStudentData()
+  const { data, loading, error, refresh } = useStudentData()
   const [selectedSemester, setSelectedSemester] = useState('')
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading academic results...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{error || 'Academic results are currently unavailable.'}</p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }

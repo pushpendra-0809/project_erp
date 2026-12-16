@@ -1,17 +1,31 @@
 import { Newspaper } from 'lucide-react'
 import { useStudentData } from '../../hooks/useStudentData'
-import AcademicPerformanceCard from './components/AcademicPerformanceCard'
 import AttendanceSummaryCard from './components/AttendanceSummaryCard'
 import ClassesForDayCard from './components/ClassesForDayCard'
 import MyCalendarCard from './components/MyCalendarCard'
 
 export default function StudentDashboardPage() {
-  const { data, loading } = useStudentData()
+  const { data, loading, error, refresh } = useStudentData()
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading student dashboard...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{error || 'Student dashboard data is currently unavailable.'}</p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -38,8 +52,6 @@ export default function StudentDashboardPage() {
         <ClassesForDayCard timetable={data.timetable} meta={data.meta} />
         <AttendanceSummaryCard attendance={data.attendance} />
       </section>
-
-      <AcademicPerformanceCard results={data.results} />
 
       <section aria-label="Calendar and notices" className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <MyCalendarCard calendar={data.calendar} />

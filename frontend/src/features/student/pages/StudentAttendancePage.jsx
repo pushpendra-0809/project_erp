@@ -3,12 +3,27 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { useStudentData } from '../../../hooks/useStudentData'
 
 export default function StudentAttendancePage() {
-  const { data, loading } = useStudentData()
+  const { data, loading, error, refresh } = useStudentData()
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading attendance records...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{error || 'Attendance records are currently unavailable.'}</p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }

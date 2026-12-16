@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { Calendar, Info } from 'lucide-react'
 import { useStudentData } from '../../../hooks/useStudentData'
 
-const CATEGORIES = ['All', 'Exam', 'Practical', 'Assessment', 'Evaluation', 'Academic']
-
 const EVENT_GROUPS = [
   {
     label: 'Exams & Practicals',
@@ -20,13 +18,28 @@ const EVENT_GROUPS = [
 ]
 
 export default function StudentCalendarPage() {
-  const { data, loading } = useStudentData()
+  const { data, loading, error, refresh } = useStudentData()
   const [selectedCategory, setSelectedCategory] = useState('All')
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading academic calendar...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{error || 'Academic calendar is currently unavailable.'}</p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -35,10 +48,17 @@ export default function StudentCalendarPage() {
   const events = calendar?.events ?? []
   const holidays = calendar?.holidays ?? []
 
+  const categories = [
+    'All',
+    ...Array.from(new Set(events.map((event) => event.category).filter(Boolean))),
+  ]
+  const activeCategory = categories.includes(selectedCategory) ? selectedCategory : 'All'
   const filteredEvents =
-    selectedCategory === 'All'
+    activeCategory === 'All'
       ? events
-      : events.filter((event) => event.category === selectedCategory)
+      : events.filter(
+          (event) => String(event.category || '').toLowerCase() === activeCategory.toLowerCase()
+        )
 
   return (
     <div className="space-y-4">
@@ -56,10 +76,12 @@ export default function StudentCalendarPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-abes-gold/40 bg-abes-bg px-3 py-2 text-xs text-abes-navy">
-            <Info className="h-4 w-4 shrink-0 text-abes-gold" />
-            <span>{calendar.attendanceRule}</span>
-          </div>
+          {calendar?.attendanceRule && (
+            <div className="flex items-center gap-2 rounded-xl border border-abes-gold/40 bg-abes-bg px-3 py-2 text-xs text-abes-navy">
+              <Info className="h-4 w-4 shrink-0 text-abes-gold" />
+              <span>{calendar.attendanceRule}</span>
+            </div>
+          )}
         </div>
       </section>
 
@@ -70,13 +92,13 @@ export default function StudentCalendarPage() {
               Academic Schedule ({filteredEvents.length})
             </h3>
             <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.map((category) => (
+              {categories.map((category) => (
                 <button
                   key={category}
                   type="button"
                   onClick={() => setSelectedCategory(category)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-                    selectedCategory === category
+                    activeCategory === category
                       ? 'bg-abes-maroon text-white'
                       : 'bg-abes-bg text-abes-muted hover:text-abes-navy'
                   }`}
@@ -108,7 +130,7 @@ export default function StudentCalendarPage() {
                         >
                           <span className="font-medium text-abes-text">{event.title}</span>
                           <span className="shrink-0 font-semibold text-abes-maroon">
-                            {event.date}
+                            {event.date || event.dateLabel}
                           </span>
                         </li>
                       ))}
@@ -116,6 +138,31 @@ export default function StudentCalendarPage() {
                   </div>
                 )
               })}
+              {(() => {
+                const knownCats = new Set(EVENT_GROUPS.flatMap((g) => g.categories))
+                const otherEvents = events.filter((e) => !knownCats.has(e.category))
+                if (otherEvents.length === 0) return null
+                return (
+                  <div>
+                    <h4 className="mb-1.5 text-[11px] font-semibold tracking-wider text-abes-muted uppercase">
+                      Other Academic Events
+                    </h4>
+                    <ul className="divide-y divide-abes-border rounded-xl border border-abes-border bg-abes-bg/30 px-3.5">
+                      {otherEvents.map((event) => (
+                        <li
+                          key={event.id}
+                          className="flex items-center justify-between gap-3 py-2 text-xs"
+                        >
+                          <span className="font-medium text-abes-text">{event.title}</span>
+                          <span className="shrink-0 font-semibold text-abes-maroon">
+                            {event.date || event.dateLabel}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })()}
             </div>
           ) : (
             <ul className="mt-3 divide-y divide-abes-border">
@@ -125,7 +172,9 @@ export default function StudentCalendarPage() {
                   className="flex items-center justify-between gap-3 py-2.5 text-xs"
                 >
                   <span className="font-medium text-abes-text">{event.title}</span>
-                  <span className="shrink-0 font-semibold text-abes-maroon">{event.date}</span>
+                  <span className="shrink-0 font-semibold text-abes-maroon">
+                    {event.date || event.dateLabel}
+                  </span>
                 </li>
               ))}
             </ul>

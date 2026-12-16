@@ -1,4 +1,28 @@
+name: abes-erp-staging
+
 services:
+  postgres:
+    volumes: !override
+      - pgdata_staging:/var/lib/postgresql/data
+
+  redis:
+    volumes: !override
+      - redisdata_staging:/data
+
+  backend:
+    volumes: !override
+      - assignment_uploads_staging:/app/storage
+
+  prometheus:
+    volumes: !override
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/metrics.token:/etc/prometheus/metrics.token:ro
+      - prom_data_staging:/prometheus
+
+  grafana:
+    volumes: !override
+      - grafana_data_staging:/var/lib/grafana
+
   frontend:
     # Behind Caddy TLS proxy on staging; do not expose port 80 directly.
     ports: !override []
@@ -21,5 +45,10 @@ services:
       - erp_internal
 
 volumes:
+  pgdata_staging:
+  redisdata_staging:
+  assignment_uploads_staging:
+  prom_data_staging:
+  grafana_data_staging:
   caddy_data:
   caddy_config:

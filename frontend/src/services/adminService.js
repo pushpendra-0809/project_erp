@@ -486,8 +486,20 @@ export async function getFacultyAllocations(filters) {
     const mockStore = await loadMockStore()
     return mockStore.getMockFacultyAllocations(filters)
   }
-  const response = await apiClient.get('/admin/allocations', { params: filters })
-  return response.data
+  const response = await apiClient.get('/admin/faculty-assignments', {
+    params: filters?.section ? { section: filters.section } : undefined,
+  })
+  const rows = response.data?.assignments || []
+  return rows.map((a) => ({
+    ...a,
+    sectionCode: a.section,
+    departmentCode: a.faculty?.department || '',
+    employeeCode: a.faculty?.employeeCode || '',
+    facultyName: a.faculty?.fullName || '',
+    subjectCode: a.subject?.code || '',
+    subjectName: a.subject?.name || '',
+    isActive: true,
+  }))
 }
 
 export async function createFacultyAllocation(data) {
@@ -495,7 +507,11 @@ export async function createFacultyAllocation(data) {
     const mockStore = await loadMockStore()
     return mockStore.createMockFacultyAllocation(data)
   }
-  const response = await apiClient.post('/admin/allocations', data)
+  const response = await apiClient.post('/admin/faculty-assignments', {
+    employeeCode: data.employeeCode,
+    subjectCode: data.subjectCode,
+    section: data.section || data.sectionCode,
+  })
   return response.data
 }
 
@@ -541,13 +557,55 @@ export async function upsertTimetableRequest(payload) {
 
 // --- MODULE G: CENTRAL TIMETABLE MANAGEMENT ---
 
+const DAY_TO_SHORT = {
+  MONDAY: 'MON',
+  TUESDAY: 'TUE',
+  WEDNESDAY: 'WED',
+  THURSDAY: 'THU',
+  FRIDAY: 'FRI',
+  SATURDAY: 'SAT',
+}
+
+const SHORT_TO_DAY = {
+  MON: 'Monday',
+  TUE: 'Tuesday',
+  WED: 'Wednesday',
+  THU: 'Thursday',
+  FRI: 'Friday',
+  SAT: 'Saturday',
+}
+
+function normalizeTimetableDay(value) {
+  const upper = String(value || '')
+    .trim()
+    .toUpperCase()
+  return DAY_TO_SHORT[upper] || upper
+}
+
+function toBackendTimetableDay(value) {
+  const upper = String(value || '')
+    .trim()
+    .toUpperCase()
+  return SHORT_TO_DAY[upper] || value
+}
+
 export async function getTimetableSlots(filters = {}) {
   if (USE_LOCAL_MOCK) {
     const mockStore = await loadMockStore()
     return mockStore.getMockTimetableSlots(filters)
   }
   const response = await apiClient.get('/admin/timetable/slots', { params: filters })
-  return response.data
+  return (response.data || []).map((s) => {
+    const [startTime = '', endTime = ''] = String(s.timeRange || '').split('-')
+    return {
+      ...s,
+      dayOfWeek: normalizeTimetableDay(s.dayOfWeek),
+      sectionCode: s.section,
+      slotType: s.type,
+      startTime: s.startTime || startTime.trim(),
+      endTime: s.endTime || endTime.trim(),
+    }
+  })
 }
 
 export async function getTimetableSlotById(id) {
@@ -564,7 +622,20 @@ export async function createTimetableSlot(data) {
     const mockStore = await loadMockStore()
     return mockStore.createMockTimetableSlot(data)
   }
-  const response = await apiClient.post('/admin/timetable/slots', data)
+  const timeRange =
+    data.timeRange || (data.startTime && data.endTime ? `${data.startTime}-${data.endTime}` : '')
+  const response = await apiClient.post('/admin/timetable/slots', {
+    section: data.section || data.sectionCode,
+    groupName: data.groupName || 'All',
+    dayOfWeek: toBackendTimetableDay(data.dayOfWeek),
+    periodNumber: Number(data.periodNumber || 1),
+    timeRange,
+    subjectCode: data.subjectCode,
+    facultyName: data.facultyName,
+    room: data.room,
+    type: data.type || data.slotType || 'THEORY',
+    status: data.status || 'DRAFT',
+  })
   return response.data
 }
 
@@ -573,7 +644,20 @@ export async function updateTimetableSlot(id, data) {
     const mockStore = await loadMockStore()
     return mockStore.updateMockTimetableSlot(id, data)
   }
-  const response = await apiClient.patch(`/admin/timetable/slots/${id}`, data)
+  const timeRange =
+    data.timeRange || (data.startTime && data.endTime ? `${data.startTime}-${data.endTime}` : '')
+  const response = await apiClient.patch(`/admin/timetable/slots/${id}`, {
+    section: data.section || data.sectionCode,
+    groupName: data.groupName || 'All',
+    dayOfWeek: toBackendTimetableDay(data.dayOfWeek),
+    periodNumber: Number(data.periodNumber || 1),
+    timeRange,
+    subjectCode: data.subjectCode,
+    facultyName: data.facultyName,
+    room: data.room,
+    type: data.type || data.slotType || 'THEORY',
+    ...(data.status ? { status: data.status } : {}),
+  })
   return response.data
 }
 
@@ -614,6 +698,7 @@ export async function getAdminAttendance(filters = {}) {
   const response = await apiClient.get('/admin/attendance', { params: filters })
   const rows = (response.data?.data || []).map((r) => ({
     ...r,
+    exempt: r.exempt ?? 0,
     rollNumber: r.student?.rollNumber || '',
     studentName: r.student?.fullName || '',
     classLabel: r.student?.section || '',
@@ -663,12 +748,17 @@ export async function getAcademicCalendarEvents(filters = {}) {
     return mockStore.getMockAcademicCalendarEvents(filters)
   }
   const response = await apiClient.get('/admin/calendar/events', { params: filters })
-  const rows = (response.data?.data || []).map((e) => ({
-    ...e,
-    eventType: e.category,
-    startDate: e.eventDate ? String(e.eventDate).slice(0, 10) : '',
-    endDate: e.endDate ? String(e.endDate).slice(0, 10) : '',
-  }))
+  const rows = (response.data?.data || []).map((e) => {
+    const startDate = e.eventDate ? String(e.eventDate).slice(0, 10) : ''
+    return {
+      ...e,
+      eventType: e.category,
+      status: e.status || 'PUBLISHED',
+      audience: e.departmentScope || 'ALL',
+      startDate,
+      endDate: e.endDate ? String(e.endDate).slice(0, 10) : startDate,
+    }
+  })
   return {
     data: rows,
     meta: response.data?.meta || { page: 1, limit: 50, total: rows.length, totalPages: 1 },
@@ -741,7 +831,21 @@ export async function getAdminUsers(filters = {}) {
     return mockStore.getMockAdminUsers(filters)
   }
   const response = await apiClient.get('/admin/users', { params: filters })
-  return response.data?.users || []
+  const users = response.data?.users || []
+  return users.map((u) => ({
+    ...u,
+    displayName: u.studentProfile?.fullName || u.facultyProfile?.fullName || u.email,
+    username: u.email?.split('@')[0] || '',
+    departmentCode:
+      u.departmentScope ||
+      u.facultyProfile?.department ||
+      u.studentProfile?.section?.split('-')[0] ||
+      '',
+    linkedFacultyId: u.facultyProfile?.id || null,
+    linkedStudentId: u.studentProfile?.id || null,
+    rollNumber: u.studentProfile?.rollNumber || null,
+    employeeCode: u.facultyProfile?.employeeCode || null,
+  }))
 }
 
 export async function getAdminUserById(id) {
@@ -808,7 +912,22 @@ export async function getAdminAuditLogs(filters = {}) {
     return mockStore.getMockAdminAuditLogs(filters)
   }
   const response = await apiClient.get('/admin/audit-logs', { params: filters })
-  return response.data?.logs || []
+  const logs = response.data?.logs || []
+  return logs.map((l) => ({
+    ...l,
+    timestamp: l.createdAt,
+    entityType: l.resource,
+    entityLabel: l.resourceId || l.resource,
+    actorName: l.actor?.email || 'System',
+    actorRole: l.actor?.role || 'SYSTEM',
+    description:
+      l.metadata && typeof l.metadata === 'object'
+        ? Object.entries(l.metadata)
+            .slice(0, 3)
+            .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`)
+            .join(' • ')
+        : `${l.action} on ${l.resource}`,
+  }))
 }
 
 export async function getAdminAuditLogById(id) {

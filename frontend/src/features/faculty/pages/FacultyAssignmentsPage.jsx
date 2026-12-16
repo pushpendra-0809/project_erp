@@ -221,7 +221,7 @@ export default function FacultyAssignmentsPage() {
                 <h2 className="text-xl font-semibold text-abes-navy">
                   Assignments &amp; Evaluation
                 </h2>
-                <DemoDataBadge visible />
+                <DemoDataBadge visible={Boolean(data?.isDemoData)} />
               </div>
               <p className="text-xs text-abes-muted">
                 Create assignments, review student submissions, publish grades, and export Excel

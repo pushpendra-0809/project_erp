@@ -48,7 +48,7 @@ function getTodayIsoDate() {
 }
 
 export default function FacultyAttendancePage() {
-  const { data, loading, saveSessionAttendance } = useFacultyData()
+  const { data, loading, error, refresh, saveSessionAttendance } = useFacultyData()
   const [selectedKey, setSelectedKey] = useState('')
   const [selectedTimeSlot, setSelectedTimeSlot] = useState('')
   const [marksBySession, setMarksBySession] = useState({})
@@ -57,10 +57,25 @@ export default function FacultyAttendancePage() {
   const [isSaving, setIsSaving] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading attendance register...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <span>{error || 'Unable to load attendance register.'}</span>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -162,7 +177,9 @@ export default function FacultyAttendancePage() {
               </div>
               <p className="text-xs text-abes-muted">
                 {activeAssignment && selectedTimeSlot
-                  ? `${activeAssignment.section} • ${activeAssignment.type} • ${selectedTimeSlot} • ${sessionDate}`
+                  ? [activeAssignment.section, activeAssignment.type, selectedTimeSlot, sessionDate]
+                      .filter(Boolean)
+                      .join(' • ')
                   : 'Select a class and time slot to mark attendance'}
               </p>
             </div>
@@ -184,7 +201,8 @@ export default function FacultyAttendancePage() {
                 const key = `${a.section}::${a.subjectCode}`
                 return (
                   <option key={a.id} value={key}>
-                    {a.section} • {a.subjectCode} — {a.subjectName} ({a.type})
+                    {a.section} • {a.subjectCode} — {a.subjectName}
+                    {a.type ? ` (${a.type})` : ''}
                   </option>
                 )
               })}

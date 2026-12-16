@@ -5,7 +5,7 @@ import DemoDataBadge from './components/DemoDataBadge'
 import FacultyTodayTimetableCard from './components/FacultyTodayTimetableCard'
 
 export default function FacultyDashboardPage() {
-  const { data, loading, error } = useFacultyData()
+  const { data, loading, error, refresh } = useFacultyData()
 
   if (loading) {
     return (
@@ -17,8 +17,15 @@ export default function FacultyDashboardPage() {
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
-        {error || 'Unable to load faculty overview.'}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <span>{error || 'Unable to load faculty overview.'}</span>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -35,7 +42,9 @@ export default function FacultyDashboardPage() {
               Welcome, {profile.fullName}
             </h2>
             <p className="mt-1 text-sm text-abes-muted">
-              {profile.designation} • {profile.department} • ID: {profile.employeeCode}
+              {[profile.designation, profile.department, `ID: ${profile.employeeCode}`]
+                .filter(Boolean)
+                .join(' • ')}
             </p>
           </div>
           <DemoDataBadge visible={isDemoData} />
@@ -135,9 +144,11 @@ export default function FacultyDashboardPage() {
                       {item.subjectName}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-md bg-abes-surface px-2.5 py-0.5 text-[11px] font-semibold text-abes-navy">
-                    {item.type}
-                  </span>
+                  {item.type && (
+                    <span className="shrink-0 rounded-md bg-abes-surface px-2.5 py-0.5 text-[11px] font-semibold text-abes-navy">
+                      {item.type}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

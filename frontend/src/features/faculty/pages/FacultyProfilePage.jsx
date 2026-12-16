@@ -19,13 +19,28 @@ function InfoField({ label, value }) {
 }
 
 export default function FacultyProfilePage() {
-  const { data, loading } = useFacultyData()
+  const { data, loading, error, refresh } = useFacultyData()
   const [activeTab, setActiveTab] = useState('official')
 
-  if (loading || !data?.profile) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading faculty profile...
+      </div>
+    )
+  }
+
+  if (error || !data?.profile) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <span>{error || 'Unable to load faculty profile.'}</span>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -46,7 +61,7 @@ export default function FacultyProfilePage() {
                 <DemoDataBadge visible={isDemoData} />
               </div>
               <p className="mt-1 text-xs text-abes-muted">
-                {profile.designation} • {profile.department}
+                {[profile.designation, profile.department].filter(Boolean).join(' • ')}
               </p>
               <p className="mt-0.5 text-xs text-abes-muted">
                 Employee ID:{' '}
@@ -119,9 +134,11 @@ export default function FacultyProfilePage() {
                   </p>
                   <p className="mt-0.5 text-sm font-medium text-abes-navy">{item.subjectName}</p>
                 </div>
-                <span className="rounded-md bg-abes-surface px-2.5 py-0.5 text-xs font-semibold text-abes-navy">
-                  {item.type}
-                </span>
+                {item.type && (
+                  <span className="rounded-md bg-abes-surface px-2.5 py-0.5 text-xs font-semibold text-abes-navy">
+                    {item.type}
+                  </span>
+                )}
               </div>
             ))}
           </div>

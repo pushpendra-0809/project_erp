@@ -4,14 +4,29 @@ import { useFacultyData } from '../../../hooks/useFacultyData'
 import DemoDataBadge from '../components/DemoDataBadge'
 
 export default function FacultyStudentsPage() {
-  const { data, loading } = useFacultyData()
+  const { data, loading, error, refresh } = useFacultyData()
   const [selectedAssignment, setSelectedAssignment] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading assigned students...
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <span>{error || 'Unable to load assigned students.'}</span>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -141,7 +156,7 @@ export default function FacultyStudentsPage() {
                           {row.subjectCode} — {row.subjectName}
                         </td>
                         <td className="px-6 py-3 text-right font-semibold text-abes-navy">
-                          {pct}% ({row.attendance.present}/{row.attendance.total})
+                          {pct}% ({row.attendance?.present ?? 0}/{row.attendance?.total ?? 0})
                         </td>
                       </tr>
                     )

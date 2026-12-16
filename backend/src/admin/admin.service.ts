@@ -493,6 +493,21 @@ export class AdminService {
       throw new NotFoundException(`User ${targetUserId} not found`);
     }
 
+    if (
+      existing.role === Role.SUPER_ADMIN &&
+      existing.isActive &&
+      !dto.isActive
+    ) {
+      const activeSuperAdmins = await this.prisma.user.count({
+        where: { role: Role.SUPER_ADMIN, isActive: true },
+      });
+      if (activeSuperAdmins <= 1) {
+        throw new BadRequestException(
+          'Cannot deactivate the last active Super Admin account',
+        );
+      }
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.update({
         where: { id: targetUserId },
@@ -855,6 +870,7 @@ export class AdminService {
     const andFilters: Prisma.AcademicEventWhereInput[] = [];
     if (scope) {
       andFilters.push({
+        status: 'PUBLISHED',
         OR: [{ departmentScope: null }, { departmentScope: scope }],
       });
     } else if (query.department?.trim()) {
@@ -892,7 +908,7 @@ export class AdminService {
     return {
       data: events.map((event) => ({
         ...event,
-        readOnly: Boolean(scope && event.departmentScope !== scope),
+        readOnly: Boolean(scope),
       })),
       meta: {
         page,
@@ -908,7 +924,11 @@ export class AdminService {
     dto: CreateCalendarEventDto,
     ipAddress?: string,
   ) {
-    const scope = requireDepartmentScope(actor);
+    if (actor.role === Role.DEPARTMENT_ADMIN) {
+      throw new ForbiddenException(
+        'Only Super Admin can manage the academic calendar',
+      );
+    }
     const eventDate = new Date(dto.eventDate);
     if (Number.isNaN(eventDate.getTime())) {
       throw new BadRequestException('Invalid eventDate');
@@ -925,17 +945,7 @@ export class AdminService {
     }
 
     let resolvedScope: string | null = null;
-    if (scope) {
-      if (
-        dto.departmentScope !== undefined &&
-        normalizeDepartmentToken(dto.departmentScope) !== scope
-      ) {
-        throw new ForbiddenException(
-          'Department administrators can only create events for their own department',
-        );
-      }
-      resolvedScope = scope;
-    } else if (dto.departmentScope !== undefined) {
+    if (dto.departmentScope !== undefined) {
       const normalized = normalizeDepartmentToken(dto.departmentScope);
       if (!isValidDepartmentScope(normalized)) {
         throw new BadRequestException('Invalid departmentScope');
@@ -995,25 +1005,16 @@ export class AdminService {
     dto: UpdateCalendarEventDto,
     ipAddress?: string,
   ) {
-    const scope = requireDepartmentScope(actor);
+    if (actor.role === Role.DEPARTMENT_ADMIN) {
+      throw new ForbiddenException(
+        'Only Super Admin can manage the academic calendar',
+      );
+    }
     const existing = await this.prisma.academicEvent.findUnique({
       where: { id },
     });
     if (!existing) {
       throw new NotFoundException(`AcademicEvent ${id} not found`);
-    }
-
-    if (scope) {
-      if (existing.departmentScope !== scope) {
-        throw new ForbiddenException(
-          'Department administrators cannot modify institution-wide or other department events',
-        );
-      }
-      if (dto.departmentScope !== undefined) {
-        throw new ForbiddenException(
-          'Department administrators cannot change an event departmentScope',
-        );
-      }
     }
 
     const nextEventDate = dto.eventDate
@@ -1035,7 +1036,7 @@ export class AdminService {
     }
 
     const nextDepartmentScope =
-      !scope && dto.departmentScope !== undefined
+      dto.departmentScope !== undefined
         ? normalizeDepartmentToken(dto.departmentScope)
         : existing.departmentScope;
 
@@ -1083,18 +1084,16 @@ export class AdminService {
     id: string,
     ipAddress?: string,
   ) {
-    const scope = requireDepartmentScope(actor);
+    if (actor.role === Role.DEPARTMENT_ADMIN) {
+      throw new ForbiddenException(
+        'Only Super Admin can manage the academic calendar',
+      );
+    }
     const existing = await this.prisma.academicEvent.findUnique({
       where: { id },
     });
     if (!existing) {
       throw new NotFoundException(`AcademicEvent ${id} not found`);
-    }
-
-    if (scope && existing.departmentScope !== scope) {
-      throw new ForbiddenException(
-        'Department administrators cannot delete institution-wide or other department events',
-      );
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -1117,6 +1116,51 @@ export class AdminService {
 
     await this.cache.del('erp:cache:calendar');
     return { deleted: true, id };
+  }
+
+  async setCalendarEventStatus(
+    actor: SessionUser,
+    id: string,
+    status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED',
+    ipAddress?: string,
+  ) {
+    if (actor.role === Role.DEPARTMENT_ADMIN) {
+      throw new ForbiddenException(
+        'Only Super Admin can manage the academic calendar',
+      );
+    }
+    const existing = await this.prisma.academicEvent.findUnique({
+      where: { id },
+    });
+    if (!existing) {
+      throw new NotFoundException(`AcademicEvent ${id} not found`);
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const event = await tx.academicEvent.update({
+        where: { id },
+        data: { status },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorUserId: actor.userId,
+          action: 'ADMIN_CALENDAR_EVENT_STATUS',
+          resource: 'AcademicEvent',
+          resourceId: id,
+          ipAddress,
+          metadata: {
+            previousStatus: existing.status,
+            nextStatus: status,
+          },
+        },
+      });
+
+      return event;
+    });
+
+    await this.cache.del('erp:cache:calendar');
+    return updated;
   }
 
   async listAttendanceOverview(
@@ -1204,6 +1248,7 @@ export class AdminService {
           total: true,
           present: true,
           absent: true,
+          exempt: true,
           verified: true,
           updatedAt: true,
           student: {

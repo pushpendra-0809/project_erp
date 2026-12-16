@@ -152,7 +152,7 @@ export default function AdminAttendancePage() {
         total: attendanceSummary.totalRecords ?? filteredRecords.length,
         present: attendanceSummary.totalPresent ?? 0,
         absent: attendanceSummary.totalAbsent ?? 0,
-        exempt: 0,
+        exempt: filteredRecords.reduce((sum, r) => sum + (r.exempt ?? 0), 0),
         pct: `${attendanceSummary.averagePercentage ?? 0}%`,
       }
     }
@@ -332,13 +332,25 @@ export default function AdminAttendancePage() {
     {
       key: 'change',
       header: 'Change',
-      render: (row) => (
-        <div className="text-xs font-semibold">
-          <span className={statusTextClass(row.previousStatus)}>{row.previousStatus}</span>
-          <span className="mx-1.5 text-abes-muted">→</span>
-          <span className={statusTextClass(row.correctedStatus)}>{row.correctedStatus}</span>
-        </div>
-      ),
+      render: (row) =>
+        row.previousPresent !== undefined ? (
+          <div className="text-xs font-semibold text-abes-navy">
+            <span>
+              P:{row.previousPresent} A:{row.previousAbsent} E:{row.previousExempt ?? 0} (
+              {row.previousTotal})
+            </span>
+            <span className="mx-1.5 text-abes-muted">→</span>
+            <span className="text-abes-maroon">
+              P:{row.nextPresent} A:{row.nextAbsent} E:{row.nextExempt ?? 0} ({row.nextTotal})
+            </span>
+          </div>
+        ) : (
+          <div className="text-xs font-semibold">
+            <span className={statusTextClass(row.previousStatus)}>{row.previousStatus}</span>
+            <span className="mx-1.5 text-abes-muted">→</span>
+            <span className={statusTextClass(row.correctedStatus)}>{row.correctedStatus}</span>
+          </div>
+        ),
     },
     {
       key: 'reason',
@@ -350,9 +362,11 @@ export default function AdminAttendancePage() {
       header: 'Corrected By',
       render: (row) => (
         <div>
-          <p className="text-xs font-medium text-abes-navy">{row.correctedBy}</p>
+          <p className="text-xs font-medium text-abes-navy">
+            {row.correctedBy || row.correctedByUserId || 'Admin'}
+          </p>
           <p className="text-[11px] text-abes-muted">
-            {new Date(row.correctedAt).toLocaleString()}
+            {new Date(row.correctedAt || row.createdAt).toLocaleString()}
           </p>
         </div>
       ),
@@ -560,19 +574,26 @@ export default function AdminAttendancePage() {
       {correctingRecord && (
         <AttendanceCorrectionModal
           record={correctingRecord}
-          studentLabel={`${studentMap.get(correctingRecord.studentId)?.fullName || correctingRecord.studentId} (${studentMap.get(correctingRecord.studentId)?.rollNumber || ''})`}
+          studentLabel={`${studentMap.get(correctingRecord.studentId)?.fullName || correctingRecord.studentName || correctingRecord.studentId} (${studentMap.get(correctingRecord.studentId)?.rollNumber || correctingRecord.rollNumber || ''})`}
           classLabel={
             classMap.get(correctingRecord.classId)?.displayName ||
             classMap.get(correctingRecord.classId)?.sectionCode ||
+            correctingRecord.classLabel ||
             correctingRecord.classId
           }
-          subjectLabel={`${subjectMap.get(correctingRecord.subjectId)?.code || ''} — ${subjectMap.get(correctingRecord.subjectId)?.name || ''}`}
+          subjectLabel={
+            subjectMap.get(correctingRecord.subjectId)
+              ? `${subjectMap.get(correctingRecord.subjectId).code} — ${subjectMap.get(correctingRecord.subjectId).name}`
+              : correctingRecord.subjectLabel || ''
+          }
           onClose={() => setCorrectingRecord(null)}
-          onConfirm={async ({ correctedStatus, reason }) => {
-            await correctAdminAttendance(correctingRecord.id, { correctedStatus, reason })
+          onConfirm={async (payload) => {
+            await correctAdminAttendance(correctingRecord.id, payload)
             setFeedback({
               type: 'success',
-              text: `Attendance updated to ${correctedStatus} and logged in correction history.`,
+              text: payload.correctedStatus
+                ? `Attendance updated to ${payload.correctedStatus} and logged in correction history.`
+                : `Attendance updated (P:${payload.present} A:${payload.absent} E:${payload.exempt}) and logged in correction history.`,
             })
           }}
         />

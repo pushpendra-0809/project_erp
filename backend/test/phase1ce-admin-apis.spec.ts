@@ -232,12 +232,7 @@ describe('Phase 1C-E — Missing Admin APIs (Modules A-E)', () => {
             { id: 'evt-cse', title: 'CSE Hack', departmentScope: 'CSE' },
           ]),
           count: jest.fn().mockResolvedValue(2),
-          findUnique: jest
-            .fn()
-            .mockResolvedValueOnce({ id: 'evt-global', title: 'Convocation', departmentScope: null })
-            .mockResolvedValueOnce({ id: 'evt-ece', title: 'ECE Lab', departmentScope: 'ECE' })
-            .mockResolvedValueOnce({ id: 'evt-cse', title: 'CSE Hack', departmentScope: 'CSE' })
-            .mockResolvedValueOnce(null),
+          findUnique: jest.fn().mockResolvedValueOnce(null),
         },
         $transaction: jest.fn((cb: (c: typeof tx) => Promise<unknown>) => cb(tx)),
       };
@@ -245,11 +240,11 @@ describe('Phase 1C-E — Missing Admin APIs (Modules A-E)', () => {
 
       const listed = await service.listCalendarEvents({}, cseAdmin);
       expect(listed.data[0].readOnly).toBe(true);
-      expect(listed.data[1].readOnly).toBe(false);
+      expect(listed.data[1].readOnly).toBe(true);
 
       await expect(
         service.createCalendarEvent(
-          cseAdmin,
+          superAdmin,
           {
             title: 'Bad',
             eventDate: '2026-12-20T12:00:00Z',
@@ -263,20 +258,20 @@ describe('Phase 1C-E — Missing Admin APIs (Modules A-E)', () => {
         service.createCalendarEvent(
           cseAdmin,
           {
-            title: 'Spoof ECE',
+            title: 'Dept Admin Blocked',
             eventDate: '2026-12-20T10:00:00Z',
-            departmentScope: 'ECE',
           },
           '127.0.0.1',
         ),
       ).rejects.toThrow(ForbiddenException);
 
       const created = await service.createCalendarEvent(
-        cseAdmin,
+        superAdmin,
         {
-          title: 'CSE Hack',
+          title: 'College Tech Fest',
           eventDate: '2026-12-20T10:00:00Z',
           endDate: '2026-12-20T12:00:00Z',
+          departmentScope: 'CSE',
         },
         '127.0.0.1',
       );
@@ -288,19 +283,17 @@ describe('Phase 1C-E — Missing Admin APIs (Modules A-E)', () => {
       );
       expect(cache.del).toHaveBeenCalledWith('erp:cache:calendar');
 
-      // Cannot modify institution-wide event
+      // Department Admin cannot modify or delete calendar events
       await expect(
         service.updateCalendarEvent(cseAdmin, 'evt-global', { title: 'Hijack' }),
       ).rejects.toThrow(ForbiddenException);
 
-      // Cannot delete ECE event
       await expect(
         service.deleteCalendarEvent(cseAdmin, 'evt-ece'),
       ).rejects.toThrow(ForbiddenException);
 
-      // Cannot change departmentScope on own CSE event
       await expect(
-        service.updateCalendarEvent(cseAdmin, 'evt-cse', { departmentScope: 'ECE' }),
+        service.updateCalendarEvent(cseAdmin, 'evt-cse', { title: 'Blocked' }),
       ).rejects.toThrow(ForbiddenException);
 
       // Missing event -> 404

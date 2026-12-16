@@ -3,7 +3,18 @@ import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
+export function assertSafeSeedEnvironment(
+  nodeEnv = process.env.NODE_ENV,
+): void {
+  if (nodeEnv === 'production') {
+    throw new Error(
+      'Refusing to execute demo seed script when NODE_ENV=production.',
+    );
+  }
+}
+
 async function main() {
+  assertSafeSeedEnvironment();
   const demoPasswordHash = await argon2.hash('CollegeERP@2026', {
     type: argon2.argon2id,
   });
@@ -468,11 +479,13 @@ async function main() {
   console.log('Seed completed: student@abes.ac.in / faculty@abes.ac.in / faculty2@abes.ac.in / admin@abes.ac.in');
 }
 
-main()
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (require.main === module) {
+  main()
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

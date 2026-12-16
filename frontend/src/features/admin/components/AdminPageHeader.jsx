@@ -1,4 +1,6 @@
 import { Eye } from 'lucide-react'
+import { isAdminLocalMockMode } from '../../../services/adminService'
+import { useAuth } from '../../auth/useAuth'
 import DemoDataBadge from '../../faculty/components/DemoDataBadge'
 import DepartmentScopeBadge from './DepartmentScopeBadge'
 
@@ -11,6 +13,9 @@ export default function AdminPageHeader({
   viewOnly = false,
   actions = null,
 }) {
+  const { user } = useAuth()
+  const showDemoBadge = !user && isAdminLocalMockMode()
+
   return (
     <section className="rounded-2xl border border-abes-border bg-abes-surface p-5 shadow-xs sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -23,7 +28,7 @@ export default function AdminPageHeader({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold text-abes-navy">{title}</h2>
-              <DemoDataBadge visible={import.meta.env.DEV} />
+              <DemoDataBadge visible={showDemoBadge} />
               {viewOnly && (
                 <span className="inline-flex items-center gap-1 rounded-md border border-abes-border bg-abes-bg px-2 py-0.5 text-[11px] font-semibold text-abes-navy">
                   <Eye className="h-3 w-3 text-abes-maroon" />

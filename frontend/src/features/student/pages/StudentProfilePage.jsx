@@ -34,13 +34,28 @@ function AddressBlock({ title, address }) {
 }
 
 export default function StudentProfilePage() {
-  const { data, loading } = useStudentData()
+  const { data, loading, error, refresh } = useStudentData()
   const [activeTab, setActiveTab] = useState('official')
 
-  if (loading || !data?.profile) {
+  if (loading) {
     return (
       <div className="rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-muted shadow-xs">
         Loading student profile...
+      </div>
+    )
+  }
+
+  if (error || !data?.profile) {
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-abes-border bg-abes-surface p-8 text-sm text-abes-maroon shadow-xs">
+        <p>{error || 'Student profile is currently unavailable.'}</p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="rounded-md bg-abes-maroon px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -63,8 +78,10 @@ export default function StudentProfilePage() {
                 </span>
               </div>
               <p className="mt-1 text-xs text-abes-muted">
-                {profile.course} ({profile.branch}) • {profile.currentSem} • {meta.section} (Group{' '}
-                {meta.labGroup})
+                {profile.course
+                  ? `${profile.course}${profile.branch ? ` (${profile.branch})` : ''} • `
+                  : ''}
+                {profile.currentSem} • {meta.section} (Group {meta.labGroup})
               </p>
               <p className="mt-0.5 text-xs text-abes-muted">
                 Admission No:{' '}

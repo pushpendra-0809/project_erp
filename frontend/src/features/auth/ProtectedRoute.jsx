@@ -1,9 +1,6 @@
-import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { ROLE_HOME_ROUTES } from './authRoutes'
+import { Link, Navigate, useLocation } from 'react-router'
 import { useAuth } from './useAuth'
 
-<<<<<<< HEAD
-=======
 const ROLE_HOME_ROUTES = {
   ADMIN: '/admin',
   SUPER_ADMIN: '/admin',
@@ -12,11 +9,9 @@ const ROLE_HOME_ROUTES = {
   STUDENT: '/student',
 }
 
->>>>>>> 99f754f41b6fd301ad5c516342630d19f9950bd9
 export default function ProtectedRoute({ allowedRoles, children }) {
-  const { user, loading, logout } = useAuth()
+  const { user, loading } = useAuth()
   const location = useLocation()
-  const navigate = useNavigate()
 
   if (loading) {
     return (
@@ -37,11 +32,6 @@ export default function ProtectedRoute({ allowedRoles, children }) {
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     const ownPortalPath = ROLE_HOME_ROUTES[user.role]
-    const handleSwitchAccount = async () => {
-      await logout()
-      navigate('/login', { replace: true })
-    }
-
     return (
       <div className="flex min-h-screen items-center justify-center bg-abes-bg p-6 text-abes-text">
         <div className="w-full max-w-md rounded-2xl border border-abes-border bg-abes-surface p-8 text-center shadow-xs">
@@ -61,13 +51,12 @@ export default function ProtectedRoute({ allowedRoles, children }) {
                 Back to My Portal
               </Link>
             )}
-            <button
-              type="button"
-              onClick={handleSwitchAccount}
+            <Link
+              to="/login"
               className="inline-flex items-center justify-center rounded-xl bg-abes-maroon px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
             >
               Switch Account
-            </button>
+            </Link>
           </div>
         </div>
       </div>

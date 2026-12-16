@@ -11,6 +11,17 @@ const LOCAL_DATA_MODULE_PATH = '/src/data/local/studentData.local.js'
  * - In production builds, the local dataset is never part of the Rollup dependency graph;
  *   it uses the API client (when configured) or falls back to sanitized sample data.
  */
+function normalizeCalendarCategory(category) {
+  const raw = String(category || 'Academic').trim()
+  const upper = raw.toUpperCase()
+  if (upper === 'EXAM' || upper === 'EXAMINATION') return 'Exam'
+  if (upper === 'PRACTICAL') return 'Practical'
+  if (upper === 'ASSESSMENT') return 'Assessment'
+  if (upper === 'EVALUATION') return 'Evaluation'
+  if (upper === 'ACADEMIC' || upper === 'ACADEMIC_EVENT') return 'Academic'
+  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
+}
+
 export async function getStudentDashboardData() {
   if (import.meta.env.DEV && import.meta.env.VITE_USE_LOCAL_STUDENT_DATA === 'true') {
     try {
@@ -44,9 +55,8 @@ export async function getStudentDashboardData() {
           .slice(0, 2)
           .toUpperCase(),
         admissionStatus: 'Active',
-        course: 'B.Tech',
-        branch: 'Computer Science & Engineering',
         currentSem: liveProfile.semester,
+        rollNo: liveProfile.rollNumber,
         admissionNo: liveProfile.rollNumber,
         studentRegNo: liveProfile.rollNumber,
         email: liveProfile.email,
@@ -57,22 +67,31 @@ export async function getStudentDashboardData() {
         classroom: liveProfile.classroom,
         session: liveProfile.session,
         timetableEffectiveFrom: liveProfile.timetableEffectiveFrom,
+        memberSince: liveProfile.memberSince,
       }
     : dash.profile
 
   const mappedCalendar = liveEvents
     ? {
-        programLabel: dash.meta?.semester || 'B.Tech',
+        programLabel: dash.meta?.semester || 'Academic Session',
         title: dash.meta?.session || 'Academic Calendar',
-        effectiveFrom: dash.meta?.timetableEffectiveFrom || '2026-08-01',
-        events: liveEvents.map((ev) => ({
-          id: ev.id,
-          title: ev.title,
-          category: ev.category || 'Academic',
-          dateLabel: ev.eventDate ? new Date(ev.eventDate).toLocaleDateString('en-IN') : '',
-          description: ev.description,
-          location: ev.location,
-        })),
+        effectiveFrom: dash.meta?.timetableEffectiveFrom || '—',
+        attendanceRule: null,
+        holidays: [],
+        events: liveEvents.map((ev) => {
+          const formattedDate = ev.eventDate
+            ? new Date(ev.eventDate).toLocaleDateString('en-IN')
+            : ''
+          return {
+            id: ev.id,
+            title: ev.title,
+            category: normalizeCalendarCategory(ev.category),
+            date: formattedDate,
+            dateLabel: formattedDate,
+            description: ev.description,
+            location: ev.location,
+          }
+        }),
       }
     : dash.calendar
 
